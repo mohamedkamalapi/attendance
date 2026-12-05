@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=66;
+const APPV=67;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -164,9 +164,9 @@ function empPage(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===i
  const back='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
  const html='<div class="pgx-h"><button class="pgx-b" id="pback" aria-label="رجوع">'+back+'</button><span class="pgx-br">'+esc(vis?vis.branch:(K.branch?K.branch.name:''))+'</span></div>'
   +'<div class="clk"><div class="clk-t"><span id="ch">--:--</span><span class="clk-s" id="cs">--</span><span class="clk-p" id="cp"></span></div><div class="clk-d" id="cd"></div></div>'
-  +'<div class="pgx-mid"><div class="pgx-id"><div class="bigav">'+av+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div class="jrow">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div></div>'
+  +'<div class="pcard"><div class="pgx-id"><div class="bigav">'+av+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div class="jrow">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div></div>'
   +'<div class="ios"><button class="ios-a in" data-k="in"><span class="ios-i">'+svg(icIn)+'</span><span class="ios-l">حضور</span></button><button class="ios-a out" data-k="out"><span class="ios-i">'+svg(icOut)+'</span><span class="ios-l">انصراف</span></button></div>'
-  +'</div><div style="height:20px"></div>';
+  +'</div>';
  const el=document.createElement('div');el.className='pgx';el.innerHTML=html;document.body.appendChild(el);
  const q=s=>String(s).padStart(2,'0');
  const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];

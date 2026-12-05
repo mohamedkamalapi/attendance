@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=63;
+const APPV=64;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -500,7 +500,8 @@ function jobBind(bg){const sl=bg.querySelector('#jb'),x=bg.querySelector('#jx');
 const jobVal=bg=>{const v=bg.querySelector('#jb').value;return v==='x'?(bg.querySelector('#jx').value.trim()||null):(v||null)};
 const subLine=e=>[e.job,e.emp_code||e.code].filter(Boolean).join(' · ');
 const JCOL={'مدير منطقة':['#f3e8fd','#8a3fc0'],'مدير فروع':['#e8f1ff','#0a6ae0'],'مدير فرع':['#e6f8ec','#1f7a3a'],'سيلز أول':['#fff4e0','#b35c00'],'سيلز تاني':['#e0f5f7','#16808f'],'أخرى':['#f2f2f7','#5e5e66']};
-const jobPill=j=>{if(!j)return '';const c=JCOL[j]||JCOL['أخرى'];return '<span class="jp" style="background:'+c[0]+';color:'+c[1]+'">'+esc(j)+'</span>'};
+const JDARK={'مدير منطقة':['#281430','#c98cf0'],'مدير فروع':['#0b2338','#6aa9ff'],'مدير فرع':['#0c2812','#4cd97b'],'سيلز أول':['#2e2010','#ffb340'],'سيلز تاني':['#0b2830','#4fd6e8'],'أخرى':['#2c2c2e','#d1d1d6']};
+const jobPill=j=>{if(!j)return '';const c=JCOL[j]||JCOL['أخرى'];const d=JDARK[j]||JDARK['أخرى'];return '<span class="jp" style="--jb:'+c[0]+';--jf:'+c[1]+';--jbd:'+d[0]+';--jfd:'+d[1]+'">'+esc(j)+'</span>'};
 const jobLine=e=>{const cd=e.emp_code||e.code;const p=jobPill(e.job);if(!p&&!cd)return '';return '<small style="display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px">'+p+(p&&cd?' ':'')+(cd?esc(String(cd)):'')+'</small>'};
 const dupMsg=err=>/duplicate|unique|23505/i.test(String(err&&(err.message||err)))?'الكود مستخدم لموظف آخر':'تعذر الحفظ';
 

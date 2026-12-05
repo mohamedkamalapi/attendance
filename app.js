@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=64;
+const APPV=65;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -138,10 +138,10 @@ function drawList(){if(K.tab==='rep')return drawLog();const l=document.getElemen
  if(!K.emps.length){l.innerHTML='<div class="empty">لا يوجد موظفون في هذا الفرع بعد.</div>';return}
  if(!a.length){l.innerHTML='<div class="empty">'+(K.tab==='out'?'لا يوجد حاضرون الآن يحتاجون تسجيل انصراف':'لا توجد نتائج')+'</div>';return}
  l.innerHTML='<div class="grp">'+a.map(e=>{const k=e.last_kind;const s=k==='in'?'<span class="pill in">حضر '+tm(e.last_at)+'</span>':k==='out'?'<span class="pill out">انصرف '+tm(e.last_at)+'</span>':'';
-  return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+jobLine(e)+'</span><span class="chev">›</span></button>'}).join('')+'</div>'; l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>empSheet(b.dataset.id,null,{out:K.tab==='out'}));
+  return '<button class="gr" data-id="'+e.id+'">'+avHtml(e,'av '+(k||''))+'<span class="nm">'+esc(e.name)+jobLine(e)+'</span><span class="chev">›</span></button>'}).join('')+'</div>'; l.querySelectorAll('.gr[data-id]').forEach(b=>b.onclick=()=>empPage(b.dataset.id,null,{out:K.tab==='out'}));
  drawFoot()}
 function drawFoot(){return;const l=document.getElementById('list');if(!l||document.getElementById('vb'))return;const d=document.createElement('div');d.innerHTML='<button class="btn gh" id="vb">موظف من فرع آخر؟ اضغط هنا</button>';l.appendChild(d);document.getElementById('vb').onclick=visitorSheet}
-function visitorSheet(){sheet('<h3>موظف من فرع آخر</h3><input id="vq" placeholder="اكتب اسمك" autocomplete="off"><div id="vr" style="margin-top:12px"></div>',(bg,close)=>{let t=null;const q=bg.querySelector('#vq');q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();const o=bg.querySelector('#vr');if(v.length<2){o.innerHTML='';return}try{const r=await rpc('att_find',{p_code:K.code,p_q:v});o.innerHTML=r&&r.length?'<div class="grp">'+r.map(e=>'<button class="gr" data-i="'+e.id+'"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">فرع '+esc(e.branch)+'</span></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty" style="padding:16px">لا توجد نتائج</div>';o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const e=r.find(x=>x.id===b.dataset.i);close();empSheet(e.id,e,{})})}catch(_){o.innerHTML='<div class="empty" style="padding:16px">لا يوجد اتصال</div>'}},300)}})}
+function visitorSheet(){sheet('<h3>موظف من فرع آخر</h3><input id="vq" placeholder="اكتب اسمك" autocomplete="off"><div id="vr" style="margin-top:12px"></div>',(bg,close)=>{let t=null;const q=bg.querySelector('#vq');q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();const o=bg.querySelector('#vr');if(v.length<2){o.innerHTML='';return}try{const r=await rpc('att_find',{p_code:K.code,p_q:v});o.innerHTML=r&&r.length?'<div class="grp">'+r.map(e=>'<button class="gr" data-i="'+e.id+'"><span class="av">'+esc(initial(e.name))+'</span><span class="nm">'+esc(e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">فرع '+esc(e.branch)+'</span></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty" style="padding:16px">لا توجد نتائج</div>';o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const e=r.find(x=>x.id===b.dataset.i);close();empPage(e.id,e,{})})}catch(_){o.innerHTML='<div class="empty" style="padding:16px">لا يوجد اتصال</div>'}},300)}})}
 function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===id);if(!e)return;const lk=e.last_kind;
  const sub=vis?'موظف من فرع '+esc(vis.branch):lk==='in'?'حضور اليوم '+tm(e.last_at):lk==='out'?'انصراف اليوم '+tm(e.last_at):'لم تسجل اليوم بعد';
  const forceOut=!!ver.out;
@@ -157,6 +157,31 @@ function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===
     else{toast('تعذر التسجيل، حدّث الصفحة وحاول مرة أخرى');close();loadEmps()}}
    catch(_){toast('تعذر حفظ التسجيل على التليفون. حاول مرة أخرى');b.innerHTML=orig;bg.querySelectorAll('button').forEach(x=>x.disabled=false)}
    K.busy=false})})}
+function empPage(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===id);if(!e)return;const lk=e.last_kind;
+ const sub=vis?'موظف من فرع '+esc(vis.branch):lk==='in'?'حضور اليوم '+tm(e.last_at):lk==='out'?'انصراف اليوم '+tm(e.last_at):'لم تسجل اليوم بعد';
+ const av=e.photo?'<img src="'+e.photo+'" alt="">':esc(initial(e.name));
+ const icIn='<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>', icOut='<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>';
+ const back='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+ const html='<div class="pgx-h"><button class="pgx-b" id="pback" aria-label="رجوع">'+back+'</button></div>'
+  +'<div class="clk"><div class="clk-t"><span id="ch">--</span><span class="clk-c">:</span><span id="cm">--</span><span class="clk-s" id="cs">--</span><span class="clk-p" id="cp"></span></div><div class="clk-d" id="cd"></div></div>'
+  +'<div class="pgx-id"><div class="bigav">'+av+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div class="jrow">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div></div>'
+  +'<div class="ios"><button class="ios-a in" data-k="in"><span class="ios-i">'+svg(icIn)+'</span><span class="ios-l">حضور</span></button><button class="ios-a out" data-k="out"><span class="ios-i">'+svg(icOut)+'</span><span class="ios-l">انصراف</span></button></div>'
+  +'<div style="height:26px"></div>';
+ const el=document.createElement('div');el.className='pgx';el.innerHTML=html;document.body.appendChild(el);
+ const q=s=>String(s).padStart(2,'0');
+ const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+ const tick=()=>{const n=new Date();const h=n.getHours();const ch=el.querySelector('#ch');if(!ch)return;ch.textContent=(h%12||12);el.querySelector('#cm').textContent=q(n.getMinutes());el.querySelector('#cs').textContent=q(n.getSeconds());el.querySelector('#cp').textContent=h<12?'ص':'م';el.querySelector('#cd').textContent=days[n.getDay()]+' '+n.getDate()+' '+arM[n.getMonth()]};
+ tick();const tm2=setInterval(tick,1000);
+ const close=()=>{clearInterval(tm2);el.remove()};
+ el.querySelector('#pback').onclick=close;
+ el.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري التسجيل…';el.querySelectorAll('button').forEach(x=>x.disabled=true);
+  try{const pb=ver.blob||await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,blob:pb,prefix:'m'});
+   if(r&&r.ok&&r.dup){toast('تم تسجيل نفس العملية قبل أقل من دقيقة');close()}
+   else if(r&&r.ok){close();if(navigator.vibrate)navigator.vibrate(40);done(r)}
+   else{toast('تعذر التسجيل، حدّث الصفحة وحاول مرة أخرى');close();loadEmps()}}
+  catch(_){toast('تعذر حفظ التسجيل على التليفون. حاول مرة أخرى');b.innerHTML=orig;el.querySelectorAll('button').forEach(x=>x.disabled=false)}
+  K.busy=false});
+}
 function done(r){const i=r.kind==='in';const col=i?'var(--gr)':'var(--rd)';const d=document.createElement('div');d.className='done';
  d.innerHTML='<div class="ck" style="background:'+col+'"><svg viewBox="0 0 52 52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 27l8 8 16-17"/></svg></div><h2>تم تسجيل '+(i?'الحضور':'الانصراف')+'</h2><div class="nmx">'+esc(r.name)+'</div><div class="tm">'+tm(r.at)+'</div><div class="mt">'+esc(K.branch||'')+' · '+fDW.format(new Date(r.at))+'</div>'+(r.pending?'<div class="mt" style="margin-top:6px;color:#b45f00">اتحفظ على التليفون وهيترفع لما النت يرجع</div>':'')+'<div class="bar"><i></i></div>';
  document.body.appendChild(d);let gone=false;const go=()=>{if(gone)return;gone=true;d.remove();loadEmps()};d.onclick=go;setTimeout(go,3500)}

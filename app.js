@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=60;
+const APPV=61;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -146,9 +146,9 @@ function empSheet(id,vis,ver){if(!ver)return;const e=vis||K.emps.find(x=>x.id===
  const sub=vis?'موظف من فرع '+esc(vis.branch):lk==='in'?'حضور اليوم '+tm(e.last_at):lk==='out'?'انصراف اليوم '+tm(e.last_at):'لم تسجل اليوم بعد';
  const forceOut=!!ver.out;
  const inFirst=!forceOut&&lk!=='in';
- const bIn='<button class="act '+(inFirst?'in':'sec in')+'" data-k="in">تسجيل حضور</button>'; const bOut='<button class="act '+(inFirst?'sec out':'out')+'" data-k="out">تسجيل انصراف</button>'; const btns=forceOut?'<button class="act out" data-k="out">تسجيل انصراف</button><button class="btn gh" data-k="in" style="margin-top:4px">تسجيل حضور بدلًا من ذلك</button>':(inFirst?bIn+bOut:bOut+bIn);
+ const icIn='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3', icOut='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9';
  const av=e.photo?'<img src="'+e.photo+'" alt="">':esc(initial(e.name));
- sheet('<div class="bigav">'+av+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div class="jrow">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div>'+btns+'<button class="btn gh" id="cx" style="margin-top:4px">إلغاء</button>',(bg,close)=>{
+ sheet('<div class="emp"><div class="emp-h"><div class="bigav">'+av+'</div><h3>'+esc(e.name)+'</h3>'+(e.job?'<div class="jrow">'+jobPill(e.job)+'</div>':'')+'<div class="sub">'+sub+'</div></div><div class="emp-tiles"><button class="emp-tl in" data-k="in">'+svg(icIn)+'<span>حضور</span></button><button class="emp-tl out" data-k="out">'+svg(icOut)+'<span>انصراف</span></button></div><button class="btn gh" id="cx">إلغاء</button></div>',(bg,close)=>{
   bg.querySelector('#cx').onclick=close;
   bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(K.busy)return;K.busy=true;const orig=b.innerHTML;b.innerHTML='جاري التسجيل…';bg.querySelectorAll('button').forEach(x=>x.disabled=true);
    try{const pb=ver.blob||await quietPhoto();const r=await submitPunch({id:id,name:e.name,kind:b.dataset.k,blob:pb,prefix:'m'});

@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=89;
+const APPV=90;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -232,6 +232,7 @@ const fCM=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit
 function lateOf(st,gr,iso){if(!st||!iso)return 0;const a=String(st).split(':');const sm=(+a[0])*60+(+a[1]||0);const b=fCM.format(new Date(iso)).split(':');const im=(+b[0]%24)*60+(+b[1]);const d=im-sm;return d>(+gr||0)?d:0}
 const hm=h=>{if(h==null)return'—';const m=Math.round(Math.abs(h)*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const sg=h=>'<bdi dir="ltr">'+(h<0?'-':'+')+hm(h)+'</bdi>';
+const ST=function(a){return '<div class="bgrid4">'+a.map(function(o){return '<div class="bstat '+o[2]+'"><div class="bb"></div><div class="bn">'+o[0]+'</div><div class="bl">'+o[1]+'</div></div>'}).join('')+'</div>'};
 let ROLE=null,MGR=null;const RO=()=>ROLE==='accounts'||ROLE==='cameras';const CAM=()=>ROLE==='cameras';const canEmp=()=>ROLE==='owner'||ROLE==='branches'||ROLE==='area';
 async function manager(){
  if(clockT){clearInterval(clockT);clockT=null}
@@ -251,7 +252,7 @@ async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_br
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
  bellStart();const T=ROLE==='area'?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التعديلات']]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]):[['home','الرئيسية'],['sum','الملخص'],['ros','الموظفون'],['set','الإعدادات']]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';if(ROLE==='area'&&!['home','sum','emp'].includes(M.tab))M.tab='home';if(M.tab==='usr'&&ROLE!=='owner')M.tab='set';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
- $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
+ $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div><button id="thm" class="thm" aria-label="الوضع الليلي">☾</button></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  bellMount();
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
   document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',ros:'الموظفون',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',usr:'المستخدمون والصلاحيات',set:'الإعدادات',cls:'تعديل التسجيلات'}[M.tab];
@@ -317,7 +318,7 @@ function bellEnabled(){return LS.get('att_notify_'+((AUTH&&AUTH.email)||''))!==f
 function bellSwitch(){return '<button class="notify-switch" role="switch" aria-checked="'+bellEnabled()+'"><span>الإشعارات</span><i class="'+(bellEnabled()?'enabled':'')+'"></i></button>'}
 function bellBind(root){root.querySelectorAll('.notify-switch').forEach(b=>b.onclick=()=>{const on=!bellEnabled();LS.set('att_notify_'+AUTH.email,on);if(!on){const w=document.getElementById('bellwrap');if(w)w.remove()}root.querySelectorAll('.notify-switch').forEach(x=>{x.setAttribute('aria-checked',String(on));x.querySelector('i').className=on?'enabled':''});bellBadge()})}
 function bellKey(){return 'att_bell_read_'+((AUTH&&AUTH.email)||'')}
-function bellAllowed(){return !!AUTH&&(CAM()||ROLE==='owner')}
+function bellAllowed(){return !!AUTH&&(CAM()||ROLE==='owner'||ROLE==='branches'||ROLE==='area')}
 function bellMount(){if(!bellAllowed())return;const hd=document.querySelector('.top');if(!hd)return;
  let b=document.getElementById('nbell');if(!b){b=document.createElement('button');b.id='nbell';b.className='nbell';b.setAttribute('aria-label','الإشعارات');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="nbadge" hidden></span>';hd.appendChild(b);b.onclick=bellOpen}
  bellBadge()}
@@ -359,8 +360,8 @@ async function kioskMsg(){if(!K.code)return;
   const b=document.getElementById('kmx');if(b)b.onclick=()=>{LS.set(key,m.id);d.remove()}
  }catch(_){}}
 /* ---- home ---- */
-const GREET={owner:'مرحبا دكتور علي',cameras:'مرحبا مسؤول الكاميرات',branches:'مرحبا مدير الفروع',area:'مرحبا مدير المناطق',accounts:'مرحبا المحاسب'};
-const greetHTML=()=>{const g=GREET[ROLE];return g?'<div class="greet"><div class="greet-t">'+esc(g)+'</div></div>':''};
+const GREET={owner:'مرحبا دكتور علي',cameras:'مرحبا إدارة الكاميرات',branches:'مرحبا مدير الفروع',area:'مرحبا مدير المناطق',accounts:'مرحبا المحاسب'};
+const greetHTML=()=>{const g=GREET[ROLE];if(!g)return '';const r=ROLE==='owner'?'<span class="grole">رئيس مجلس الإدارة</span>':'';return '<div class="greet">'+r+'<div class="greet-t">'+esc(g)+'</div></div>'};
 async function homeView(){
  const body=document.getElementById('body');body.innerHTML='<div class="empty">جاري التحميل…</div>';
  let p;try{p=await rpc('att_report',{p_from:today(),p_to:today(),p_branch:null},true)||[]}catch(_){body.innerHTML='<div class="empty">تعذر تحميل البيانات</div>';return}
@@ -368,7 +369,11 @@ async function homeView(){
  p.forEach(x=>{last.set(x.employee_id,x.kind);if(x.kind==='in')seen.add(x.employee_id)});
  const nowIn=e=>last.get(e.id)==='in',did=e=>seen.has(e.id);
  const tot=act.length,now=act.filter(nowIn).length,day=act.filter(did).length;
- body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div><div class="sum"><div class="big1"><b>'+tot+'</b><span>قوة الشركة</span></div><div><b style="color:var(--gr2)">'+now+'</b><span>حاضرون الآن</span></div><div><b>'+day+'</b><span>حضروا اليوم</span></div><div><b style="color:var(--rd)">'+(tot-day)+'</b><span>لم يسجلوا اليوم</span></div></div><div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
+ const tdy=today(),lvS=new Set();if(M.lv)M.lv.forEach((k,key)=>{const q=key.split('|');if(q[0]===tdy&&k==='leave')lvS.add(q[1])});
+ const fIn=new Map();p.forEach(x=>{if(x.kind!=='in')return;const c=fIn.get(x.employee_id);if(!c||new Date(x.at)<new Date(c))fIn.set(x.employee_id,x.at)});
+ const lateN=act.filter(e=>{const f=fIn.get(e.id);return f&&e.start_time?lateOf(e.start_time,e.grace_min,f)>0:false}).length;
+ const lvN=act.filter(e=>lvS.has(e.id)).length,absN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
+ body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[absN,'غياب','r'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
  body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});if(ROLE==='branches'||ROLE==='area')reqBanner(body)}
 async function reqBanner(body){let q=[];try{q=await api('/rest/v1/att_leave_requests?select=id,employee_id,day,status,br_ok,ar_ok,created_at&order=created_at.desc&limit=40',{auth:true})||[]}catch(_){return}
  if(ROLE==='area'&&MGR&&MGR.branch_ids)q=q.filter(x=>{const e=M.all.find(z=>z.id===x.employee_id);return e&&MGR.branch_ids.includes(e.branch_id)});
@@ -440,11 +445,11 @@ function buildRows(){const r=M.rp,map=new Map(),byEmp=new Map();
  M.rows=[...map.values()].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:sort(a.bid)-sort(b.bid)||a.name.localeCompare(b.name,'ar'));
  M.rows.forEach(w=>{{const lk=M.lv&&M.lv.get(w.day+'|'+w.eid);w.leave=lk==='leave';w.absent=lk==='absent'}const ins=w.ps.filter(p=>p.kind==='in'),outs=w.ps.filter(p=>p.kind==='out');w.fin=ins.length?ins[0].at:null;w.lout=outs.length?outs[outs.length-1].at:null;w.diff=w.pairs?w.hours-w.req:null;w.flags=[];
   if(w.open)w.flags.push('ناقص انصراف');
-  {const em=M.emps.find(x=>x.id===w.eid);w.late=em&&em.start_time&&w.fin?lateOf(em.start_time,em.grace_min,w.fin):0;if(w.late)w.flags.push('تأخير '+w.late+' دقيقة')}const ob=w.ps.find(p=>p.branch_id!==w.bid);if(ob)w.flags.push('سجّل من فرع '+bName(ob.branch_id))})}
+  {const em=M.emps.find(x=>x.id===w.eid);w.late=em&&em.start_time&&w.fin?lateOf(em.start_time,em.grace_min,w.fin):0;}const ob=w.ps.find(p=>p.branch_id!==w.bid);if(ob)w.flags.push('سجّل من فرع '+bName(ob.branch_id))})}
 function drawRep(){const r=M.rp,res=document.getElementById('res');if(!res)return;
  const sus=0;const pres=M.rows.filter(w=>w.ps.length).length,abs=M.rows.filter(w=>!w.ps.length&&!w.leave).length;const multi=r.from!==r.to;
  const th=M.rows.reduce((a,w)=>a+w.hours,0);
- const lateTot=M.rows.reduce((x,w)=>x+(w.late||0),0),lateN=M.rows.filter(w=>w.late).length;let h='<div class="sum" style="margin-top:14px"><div><b>'+pres+'</b><span>'+(multi?'أيام عمل مسجلة':'سجلوا')+'</span></div>'+(multi?'<div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div>':'<div><b>'+abs+'</b><span>لم يسجلوا</span></div>')+(lateTot?'<div class="late"><b>'+lateTot+'</b><span>دقيقة تأخير ('+lateN+' حالة)</span></div>':'')+'</div>';
+ const lateTot=M.rows.reduce((x,w)=>x+(w.late||0),0),lateN=M.rows.filter(w=>w.late).length;let h='<div class="sum" style="margin-top:14px"><div><b>'+pres+'</b><span>'+(multi?'أيام عمل مسجلة':'سجلوا')+'</span></div>'+(multi?'<div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div>':'<div><b>'+abs+'</b><span>لم يسجلوا</span></div>')+'</div>';
  h+='<div class="row noprint" style="margin-bottom:14px"><button class="btn sm gh" id="xl">تصدير Excel</button><button class="btn sm gh" id="pr">طباعة / PDF</button></div>';
  if(!M.rows.length)h+='<div class="empty">لا توجد تسجيلات في هذه الفترة</div>';
  else h+='<div class="tbl"><div class="tr th" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span>الموظف</span><span>حضور</span><span>انصراف</span><span>الساعات</span></div>'+M.rows.map((w,i)=>'<div class="tr" data-i="'+i+'" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span class="n">'+esc(w.name)+'<span class="b">'+esc(bName(w.bid))+(multi?' · <bdi>'+w.day+'</bdi>':'')+'</span>'+(w.flags.length?'<span class="b" style="color:var(--rd)">'+esc(w.flags.join(' · '))+'</span>':'')+'</span><span class="t in '+(w.fin?'':'no')+'">'+(w.fin?tm(w.fin):(w.leave?'<span class="lvb">إجازة</span>':w.absent?'<span class="lvb" style="background:#ffe3e0;color:#c62d20">غياب</span>':(RO()?'—':'<span class="addc" data-a="in">＋ حضور</span>')))+'</span><span class="t out '+(w.lout?'':'no')+'">'+(w.lout?tm(w.lout):((w.leave||w.absent)&&!w.fin?'':(RO()?'—':'<span class="addc" data-a="out">＋ انصراف</span>')))+'</span><span class="t '+(w.pairs?'':'no')+'">'+(w.pairs?hm(w.hours)+'<span class="b" style="color:'+(w.diff<0?'var(--rd)':'var(--gr2)')+'">'+sg(w.diff)+'</span>':'—')+'</span></div>').join('')+'</div>';
@@ -453,7 +458,7 @@ function drawRep(){const r=M.rp,res=document.getElementById('res');if(!res)retur
  res.querySelectorAll('.addc').forEach(c=>c.onclick=e=>{e.stopPropagation();const w=M.rows[+c.closest('.tr').dataset.i];const bg=sheet('');manualForm(bg,w,c.dataset.a)});
  const syncR=()=>{const ft=dateErr(document.getElementById('derr'),document.getElementById('df'),document.getElementById('dt'));if(!ft)return false;if(ft[0]!==r.from||ft[1]!==r.to){toast('التاريخ اتغير، بحدّث البيانات الأول');re();return false}return true};
  const x=document.getElementById('xl');if(x)x.onclick=()=>{if(syncR())exportXlsx()};const p=document.getElementById('pr');if(p)p.onclick=()=>{if(syncR())window.print()}}
-function phTxt(p){return !p.photo?'<span class="pill out">بدون صورة</span>':p.photo[0]==='f'?'<span class="pill in">تعرّف بالوجه</span>':'<span class="pill">يدوي بصورة</span>'}
+function phTxt(p){return ''}
 function flagTxt(p){const b=M.branches.find(x=>x.id===p.branch_id)||{};if(p.flag!=='manual'&&p.photo!==undefined)return phTxt(p)+flagTxt2(p);return flagTxt2(p)}
 function flagTxt2(p){
  if(p.flag==='manual')return'<span class="pill">يدوي</span>';
@@ -470,7 +475,7 @@ function flagTxt2(p){
    try{await rpc('att_add_punch',{p_employee:w.eid,p_day:w.day,p_time:t,p_kind:kind},true);bg.close();toast('تمت الإضافة');repView()}catch(_){bg.querySelector('#me').textContent='تعذر الحفظ'}}};
  dr()}
 function rowSheet(w){
- const draw=(bg)=>{bg.querySelector('.sheet').innerHTML='<h3>'+esc(w.name)+'</h3><div class="sub">'+esc(bName(w.bid))+' · <bdi>'+w.day+'</bdi> · المطلوب '+hm(w.req)+' ساعة'+(w.pairs?' · الفعلي '+hm(w.hours)+' ('+sg(w.diff)+')':'')+'</div>'+(w.ps.length?'<div class="grp">'+w.ps.map(p=>'<div class="gr" style="cursor:default;flex-wrap:wrap">'+(p.photo&&p.photo.length>3?'<a href="'+PH_URL(p.photo)+'" target="_blank" rel="noopener"><img class="pthumb" src="'+PH_URL(p.photo)+'"></a>':'')+'<span class="k pl" style="border:0;padding:0"><span class="k '+p.kind+'">'+(p.kind==='in'?'حضور':'انصراف')+'</span></span><span class="t" style="flex:1">'+tm(p.at)+'</span><button class="btn sm rd" data-d="'+p.id+'">حذف</button><div style="flex-basis:100%;font-size:13px;color:var(--mut)">'+(p.branch_id!==w.bid?'من تليفون فرع '+esc(bName(p.branch_id))+' · ':'')+flagTxt(p)+'</div></div>').join('')+'</div>':'<div class="empty" style="padding:14px">لا توجد تسجيلات</div>')+'<button class="btn gh" id="am">إضافة تسجيل يدوي</button><div style="height:8px"></div><button class="btn gh" id="cl" style="background:var(--soft);color:var(--tx)">إغلاق</button>';
+ const draw=(bg)=>{bg.querySelector('.sheet').innerHTML='<h3>'+esc(w.name)+'</h3><div class="sub">'+esc(bName(w.bid))+' · <bdi>'+w.day+'</bdi> · المطلوب '+hm(w.req)+' ساعة'+(w.pairs?' · الفعلي '+hm(w.hours)+' ('+sg(w.diff)+')':'')+'</div>'+(w.ps.length?'<div class="grp">'+w.ps.map(p=>'<div class="gr" style="cursor:default;flex-wrap:wrap">'+''+'<span class="k pl" style="border:0;padding:0"><span class="k '+p.kind+'">'+(p.kind==='in'?'حضور':'انصراف')+'</span></span><span class="t" style="flex:1">'+tm(p.at)+'</span><button class="btn sm rd" data-d="'+p.id+'">حذف</button><div style="flex-basis:100%;font-size:13px;color:var(--mut)">'+(p.branch_id!==w.bid?'من تليفون فرع '+esc(bName(p.branch_id))+' · ':'')+flagTxt(p)+'</div></div>').join('')+'</div>':'<div class="empty" style="padding:14px">لا توجد تسجيلات</div>')+'<button class="btn gh" id="am">إضافة تسجيل يدوي</button><div style="height:8px"></div><button class="btn gh" id="cl" style="background:var(--soft);color:var(--tx)">إغلاق</button>';
   bg.querySelector('#cl').onclick=bg.close;
   bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!await confirmBox('حذف هذا التسجيل؟ لا يمكن التراجع.','حذف'))return;try{await api('/rest/v1/att_punches?id=eq.'+b.dataset.d,{method:'DELETE',auth:true});toast('تم الحذف');bg.close();await repView()}catch(_){toast('تعذر الحذف')}});
   if(RO()){bg.querySelectorAll('[data-d]').forEach(x=>x.remove());const am=bg.querySelector('#am');if(am)am.remove();return}bg.querySelector('#am').onclick=()=>manualForm(bg,w,'in')};
@@ -498,15 +503,15 @@ async function sumView(){
  const th=list.reduce((x,a)=>x+a.h,0),tr=list.reduce((x,a)=>x+a.req,0),act=list.filter(a=>a.n).length;
  const tlm=list.reduce((x,a)=>x+a.lm,0),tln=list.reduce((x,a)=>x+a.ln,0);
  const scope=s.emp?'الموظف المحدد':s.branch?'فرع '+bName(+s.branch):'كل الموظفين';
- let h='<div class="sum sum2" style="margin-top:14px"><div class="big1"><b>'+list.length+'</b><span>موظف</span></div><div><b>'+hm(th)+'</b><span>إجمالي الساعات</span></div><div><b>'+hm(tr)+'</b><span>إجمالي المطلوب</span></div><div><b style="color:'+(th-tr<0?'var(--rd)':'var(--gr2)')+'">'+(tr?sg(th-tr):'—')+'</b><span>الفرق</span></div>'+(tlm?'<div class="late"><b>'+tlm+'</b><span>دقيقة تأخير ('+tln+' يوم)</span></div>':'')+'</div>'+(CAM()?'':'<div class="row" style="margin-bottom:8px"><button class="btn sm gh" id="xa">تصدير Excel</button><button class="btn sm gh" id="mr">تقرير شهري</button></div>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
- h+=list.length?'<div class="grp">'+list.map(a=>'<button class="gr" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="nm">'+esc(a.e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(a.e.branch_id))+' · '+a.days+' يوم'+(a.lm?' · تأخير '+a.lm+' د':'')+'</span></span><span class="pill '+(a.days?'in':'')+'" style="font-size:14px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
+ let h=ST([[hm(tr),'التارجت الشهري (ساعات)','b'],[hm(th),'الحضور الفعلي (ساعات)','g'],[(tr?hm(Math.abs(th-tr)):'—'),(tr?(th>=tr?'زيادة عن التارجت':'عجز عن التارجت'):'الفرق'),(th>=tr?'g':'r')],[list.length,'عدد الموظفين','b']])+(CAM()?'':'<div class="row" style="margin-bottom:8px"><button class="btn sm gh" id="xa">تصدير Excel</button><button class="btn sm gh" id="mr">تقرير شهري</button></div>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف (اضغط على الاسم للتفاصيل)</div>';
+ h+=list.length?'<div class="grp">'+list.map(a=>'<button class="gr" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="nm">'+esc(a.e.name)+'<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+esc(bName(a.e.branch_id))+' · التارجت '+hm(a.req)+(a.days?' · '+(a.h>=a.req?'زيادة ':'عجز ')+hm(Math.abs(a.h-a.req)):'')+'</span></span><span class="pill '+(a.days?'in':'')+'" style="font-size:14px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi><i>ساعات</i></span><span class="chev">›</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
  const R=document.getElementById('sres');R.innerHTML=h;
  const syncS=()=>{const ft=dateErr(document.getElementById('derr'),document.getElementById('df'),document.getElementById('dt'));if(!ft)return false;if(ft[0]!==s.from||ft[1]!==s.to){toast('التاريخ اتغير، بحدّث البيانات الأول');re();return false}return true};
  const dl=(eid,nm)=>{if(!syncS())return;const rs=rows.filter(w=>!eid||w.eid===eid);if(!rs.length){toast('لا توجد تسجيلات في هذه الفترة');return}exportXlsx(rs,s,nm?'attendance-'+nm.replace(/\s+/g,'_'):'attendance-all')};
  const xa=document.getElementById('xa');if(xa)xa.onclick=()=>dl(s.emp,null);
  const mrb=document.getElementById('mr');if(mrb)mrb.onclick=()=>monthReportSheet();
  R.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=agg.get(b.dataset.e),e=a.e;const rs=rows.filter(w=>w.eid===e.id);
-  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="stats"><div class="st g"><b>'+a.days+'</b><span>أيام</span></div><div class="st b"><b>'+hm(a.h)+'</b><span>ساعات</span></div><div class="st o"><b>'+(a.days?sg(a.h-a.req):'—')+'</b><span>مقابل المطلوب</span></div>'+(a.lm?'<div class="st late"><b>'+a.lm+'</b><span>دقيقة تأخير ('+a.ln+' يوم)</span></div>':'')+'</div>'+(rs.length?'<div class="sectl" style="margin-top:14px">الأيام</div><div class="dayrow">'+rs.map(w=>{const dd=new Date(w.day+'T12:00:00Z');return '<div class="daycard'+(w.pairs?'':' miss')+'"><div class="dwk">'+dayWk.format(dd)+'</div><div class="dnum">'+(+w.day.slice(8,10))+'</div><div class="dmo">'+dayMo.format(dd)+'</div><div class="dtm"><span>'+(w.fin?tm(w.fin):'—')+'</span><span>'+(w.lout?tm(w.lout):'—')+'</span></div><div class="dhr pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi></div></div>'}).join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+(CAM()?'':'<button class="btn sm gh" id="xe" style="display:block;margin:14px auto 0">تصدير Excel لـ '+esc(e.name)+'</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
+  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div>'+ST([[hm(a.req),'التارجت (ساعات)','b'],[hm(a.h),'الحضور الفعلي (ساعات)','g'],[(a.days?hm(Math.abs(a.h-a.req)):'—'),(a.days?(a.h>=a.req?'زيادة':'عجز'):'الفرق'),(a.h>=a.req?'g':'r')],[a.days,'أيام الحضور','b']])+(rs.length?'<div class="sectl" style="margin-top:14px">الأيام</div><div class="dayrow">'+rs.map(w=>{const dd=new Date(w.day+'T12:00:00Z');return '<div class="daycard'+(w.pairs?'':' miss')+'"><div class="dwk">'+dayWk.format(dd)+'</div><div class="dnum">'+(+w.day.slice(8,10))+'</div><div class="dmo">'+dayMo.format(dd)+'</div><div class="dtm"><span>'+(w.fin?tm(w.fin):'—')+'</span><span>'+(w.lout?tm(w.lout):'—')+'</span></div><div class="dhr pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi>'+(w.pairs?'<i>ساعات</i>':'')+'</div></div>'}).join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+(CAM()?'':'<button class="btn sm gh" id="xe" style="display:block;margin:14px auto 0">تصدير Excel لـ '+esc(e.name)+'</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
   bg.querySelector('#cl').onclick=bg.close;const xe=bg.querySelector('#xe');if(xe)xe.onclick=()=>dl(e.id,e.name)})}
 
 /* ---- auto-delete punch photos older than 90 days (owner, once a day; records and hours stay) ---- */
@@ -523,7 +528,7 @@ async function pruneOld(force){
  return 'deleted '+n}
 
 /* ---- users & permissions (owner) ---- */
-const RN={owner:'مالك',branches:'مدير فروع',area:'مدير منطقة',accounts:'حسابات',cameras:'كاميرات'};
+const RN={owner:'مالك',branches:'مدير فروع',area:'مدير منطقة',accounts:'حسابات',cameras:'إدارة الكاميرات'};
 async function usrView(){
  if(RO()||ROLE!=='owner')return;const body=document.getElementById('body');
  const wrap=document.createElement('div');wrap.innerHTML='<div class="row"><button class="btn sm" id="ua">+ إضافة مستخدم</button></div><div id="ul"><div class="empty">جاري التحميل…</div></div>';
@@ -728,7 +733,7 @@ async function signPhotos(names){const now=Date.now(),need=[];(names||[]).forEac
   (j||[]).forEach(x=>{if(x&&x.signedURL&&x.path)PHC[x.path]={u:URL_+'/storage/v1'+x.signedURL,exp:now+354e4}})}catch(_){}}
 const PH_URL=n=>{const c=n&&PHC[n];return c&&c.u?c.u:''};
 function phSrc(e){if(!e)return'';if(e.photo_b64)return'data:image/jpeg;base64,'+e.photo_b64;return PH_URL(e.photo)}
-function avHtml(e,cls){const s=phSrc(e);return s?'<span class="'+(cls||'av')+'" style="background:#eee url('+s+') center/cover;color:transparent">.</span>':'<span class="'+(cls||'av')+'">'+esc(initial(e?e.name:'?'))+'</span>'}
+function avHtml(e,cls){return '<span class="'+(cls||'av')+'">'+esc(initial(e?e.name:'?'))+'</span>'}
 function blobB64(b){return new Promise(res=>{try{const f=new FileReader();f.onload=()=>{const s=String(f.result||'');res(s.slice(s.indexOf(',')+1)||null)};f.onerror=()=>res(null);f.readAsDataURL(b)}catch(_){res(null)}})}
 function rndName(p){const a=new Uint8Array(12);crypto.getRandomValues(a);return p+'_'+Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')+'.jpg'}
 async function upPhoto(blob,prefix){if(!blob)return null;const n=rndName(prefix);try{const h={apikey:KEY,'Content-Type':'image/jpeg','x-upsert':'false'};if(AUTH&&AUTH.access_token&&prefix==='e'){await ensureTok();h.Authorization='Bearer '+AUTH.access_token}
@@ -808,3 +813,12 @@ applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('ch
    if(!sessionStorage.getItem('att_upd')){sessionStorage.setItem('att_upd','1');location.replace(location.pathname+'?u='+Date.now()+location.hash)}}}).catch(()=>{});
  chkUpd();setInterval(chkUpd,30*60*1000);
  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('att_cc')){sessionStorage.setItem('att_cc','1');location.reload()}})})();
+
+
+/* ---- theme toggle (v90) ---- */
+(function(){function sync(){var d=document.documentElement.classList.contains('dark');var t=document.querySelectorAll('#thm');for(var i=0;i<t.length;i++)t[i].textContent=d?'\u2600':'\u263e'}
+ setTimeout(sync,600);setTimeout(sync,2000);setTimeout(sync,5000);
+ document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('#thm'):null;if(!b)return;
+  var d=document.documentElement.classList.contains('dark');try{localStorage.setItem('att_theme',JSON.stringify(d?'light':'dark'))}catch(_){}
+  if(typeof applyTheme==='function')applyTheme();sync()});
+})();

@@ -1,0 +1,22 @@
+name: splash-green
+on:
+  push:
+    paths:
+      - '.github/workflows/splash-green.yml'
+permissions:
+  contents: write
+jobs:
+  recolor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recolor splash to bold green
+        run: |
+          set -e
+          for f in splash-*.png; do
+            convert "$f" -fill '#0B3B2C' -opaque '#0F2237' "$f"
+          done
+          git config user.name "attendance-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; else git commit -m "splash: bold green background"; git push; fi

@@ -297,13 +297,15 @@ html.dark .pgx-b{background:#2c2c2e;color:#f2f2f7}
 .bellnm{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bellsub{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;color:var(--mut)}
 .bellsub .pill{font-size:11.5px;padding:2px 8px}
-.bellx{width:28px;height:28px;border-radius:50%;border:0;background:rgba(120,120,128,.14);color:var(--mut);font-size:13px;display:grid;place-items:center;flex:none;cursor:pointer}
+.bellx{width:26px;height:26px;border-radius:50%;border:0;background:rgba(120,120,128,.12);color:var(--mut);font-size:12px;display:grid;place-items:center;flex:none;cursor:pointer}
+.bellsub .t{color:var(--tx);font-weight:600}
+.bellsub span{white-space:nowrap}
 html.dark .bellc .bellav{color:var(--gr)}
 html.dark .bellc.out .bellav{color:var(--rd)}
 html.dark .bellsub .pill.in{color:#34c759}
 html.dark .bellsub .pill.out{color:#ff453a}
 </style></head><body><div class="splash" id="ps"><div class="sp-card"><img src="logo.jpg" alt=""></div><div class="sp-name">صناع السعادة</div><div class="sp-sub">حضور</div><div class="sp-bar"><i></i></div></div><div id="app"></div>
-<script src="config.js?v=29"></script><script src="app.js?v=77"></script><script>
+<script src="config.js?v=29"></script><script src="app.js?v=78"></script><script>
 (function(){var tried=0;function heal(){try{if(tried)return;tried=1;try{sessionStorage.setItem('att_boot','1')}catch(e){}
  if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){})}
  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}

@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Recolor splash images to navy
         run: |
           cat > /tmp/r.py <<'PY'
@@ -41,5 +43,6 @@ jobs:
       - name: Commit
         run: |
           git add splash-*.png
+          git pull --rebase origin main
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "splash: navy background" || echo "nothing to commit"
           git push

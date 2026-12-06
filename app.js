@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=76;
+const APPV=77;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -309,15 +309,19 @@ function bellStart(){if(!CAM())return;if(BELL.t)return;
   if(BELL.ids){p.filter(x=>!BELL.ids.has(x.id)).sort((a,b)=>a.at<b.at?1:-1).slice(0,3).forEach(bellShow)}
   BELL.ids=ids}catch(_){}};
  run();BELL.t=setInterval(run,12000)}
-function bellShow(x){const k=x.kind==='in'?'حضور':'انصراف';const bn=bName(x.branch_id);const msg=x.employee_name+' سجل '+k+(bn?' · فرع '+bn:'')+' · '+tm(x.at);
- bellSound();bellBanner(msg)}
+function bellShow(x){
+ bellSound();bellCard(x)}
 function bellSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const a=new AC();
  const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='sine';o.frequency.value=880;
  g.gain.setValueAtTime(0.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(0.3,a.currentTime+0.02);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.5);
  o.start();o.stop(a.currentTime+0.55);setTimeout(()=>{try{a.close()}catch(_){}},800)}catch(_){}}
-function bellBanner(msg){const d=document.createElement('div');d.textContent=msg;
- d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#0a84ff;color:#fff;padding:16px 18px;font:inherit;font-size:16px;font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)';
- document.body.appendChild(d);setTimeout(()=>d.remove(),7000)}
+function bellCard(x){const on=x.kind==='in';const bn=bName(x.branch_id);
+ let w=document.getElementById('bellwrap');
+ if(!w){w=document.createElement('div');w.id='bellwrap';w.className='bellwrap';document.body.appendChild(w)}
+ const c=document.createElement('div');c.className='bellc'+(on?'':' out');
+ c.innerHTML='<div class="bellav">'+esc(initial(x.employee_name||''))+'</div><div class="belltx"><div class="bellnm">'+esc(x.employee_name||'')+'</div><div class="bellsub"><span class="pill '+(on?'in':'out')+'">'+(on?'حضور':'انصراف')+'</span><span>'+tm(x.at)+(bn?' · '+esc(bn):'')+'</span></div></div><button class="bellx" aria-label="قفل">✕</button>';
+ const bx=c.querySelector('.bellx');bx.onclick=()=>{c.remove();if(!w.children.length)w.remove()};
+ w.appendChild(c);while(w.children.length>4)w.children[0].remove()}
 
 /* ---- kiosk reminder banner ---- */
 async function kioskMsg(){if(!K.code)return;
@@ -771,3 +775,4 @@ applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('ch
    if(!sessionStorage.getItem('att_upd')){sessionStorage.setItem('att_upd','1');location.replace(location.pathname+'?u='+Date.now()+location.hash)}}}).catch(()=>{});
  chkUpd();setInterval(chkUpd,30*60*1000);
  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('att_cc')){sessionStorage.setItem('att_cc','1');location.reload()}})})();
+

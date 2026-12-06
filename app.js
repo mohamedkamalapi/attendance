@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=87;
+const APPV=88;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -33,8 +33,15 @@ async function ensureTok(){if(AUTH&&AUTH.exp&&Date.now()>AUTH.exp&&AUTH.refresh_
 function saveAuth(j){AUTH={access_token:j.access_token,refresh_token:j.refresh_token,email:(j.user&&j.user.email)||(AUTH&&AUTH.email)||'',exp:Date.now()+((j.expires_in||3600)-90)*1000};LS.set('att_auth',AUTH)}
 /* ---------- ui helpers ---------- */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+let _lk=0,_sy=0,_pg=[];
+function lockScroll(){if(_lk++)return;_sy=window.scrollY||document.documentElement.scrollTop||0;const b=document.body,h=document.documentElement;
+ b.style.position='fixed';b.style.top=(-_sy)+'px';b.style.left='0';b.style.right='0';b.style.width='100%';b.style.overflow='hidden';h.style.overflow='hidden';
+ _pg=[].slice.call(document.querySelectorAll('.pgx')).map(el=>({el:el,y:el.scrollTop}));_pg.forEach(o=>{o.el.style.overflow='hidden'})}
+function unlockScroll(force){if(_lk>0)_lk--;if(_lk&&!force)return;_lk=0;const b=document.body,h=document.documentElement;
+ b.style.position='';b.style.top='';b.style.left='';b.style.right='';b.style.width='';b.style.overflow='';h.style.overflow='';
+ _pg.forEach(o=>{o.el.style.overflow='';o.el.scrollTop=o.y});_pg=[];window.scrollTo(0,_sy)}
 function sheet(html,onMount){const bg=document.createElement('div');bg.className='sheet-bg';bg.innerHTML='<div class="sheet">'+html+'</div>';
- bg.addEventListener('click',e=>{if(e.target===bg)close()});document.body.appendChild(bg);function close(){bg.remove()}
+ bg.addEventListener('click',e=>{if(e.target===bg)close()});document.body.appendChild(bg);lockScroll();function close(){unlockScroll();bg.remove()}
  bg.close=close;if(onMount)onMount(bg,close);return bg}
 function confirmBox(msg,okTxt){return new Promise(res=>{sheet('<h3>تأكيد</h3><div class="sub">'+esc(msg)+'</div><button class="btn rd" id="cy">'+esc(okTxt||'تأكيد')+'</button><div style="height:10px"></div><button class="btn gh" id="cn">إلغاء</button>',(bg,close)=>{bg.querySelector('#cy').onclick=()=>{close();res(true)};bg.querySelector('#cn').onclick=()=>{close();res(false)}})})}
 const initial=n=>(String(n).trim()[0]||'؟');
@@ -782,7 +789,7 @@ function splash(){let d=document.getElementById('ps');
  if(!d){d=document.createElement('div');d.className='splash';d.id='ps';d.innerHTML='<div class="sp-card"><img src="logo.jpg" alt=""></div><div class="sp-name">'+CO+'</div><div class="sp-sub">'+NAME+'</div><div class="sp-bar"><i></i></div>';document.body.appendChild(d)}
  setTimeout(killSplash,2600)}
 function killSplash(){const d=document.getElementById('ps');if(!d||d.classList.contains('out'))return;try{document.documentElement.style.background=getComputedStyle(document.body).backgroundColor}catch(_){}d.classList.add('out');setTimeout(()=>{if(d.parentNode)d.remove()},520)}
-function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());if(location.hash.indexOf('#/m')===0)manager();else kiosk()}
+function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(location.hash.indexOf('#/m')===0)manager();else kiosk()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 splash();setTimeout(killSplash,4000);const t0=Date.now();linkFromUrl().then(route,route).then(()=>setTimeout(killSplash,Math.max(0,1500-(Date.now()-t0))),()=>setTimeout(killSplash,1500));loadPend();

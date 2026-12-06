@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=81;
+const APPV=83;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -244,6 +244,7 @@ const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
  bellStart();const T=ROLE==='area'?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التعديلات']]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين']]):[['home','الرئيسية'],['sum','الملخص'],['ros','الموظفون'],['set','الإعدادات']]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'||M.tab==='set'))M.tab='home';if(ROLE==='area'&&!['home','sum','emp'].includes(M.tab))M.tab='home';if(M.tab==='usr'&&ROLE!=='owner')M.tab='set';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
  $app.innerHTML='<div class="top"><div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
+ bellMount();
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;mShell()});
   document.getElementById('ttl').textContent={home:'الرئيسية',rep:'حضور وانصراف',ros:'الموظفون',emp:'الموظفين',sum:'ملخص الساعات',br:'الفروع',usr:'المستخدمون والصلاحيات',set:'الإعدادات',cls:'تعديل التسجيلات'}[M.tab];
  ({home:homeView,rep:repView,sum:sumView,emp:empView,ros:rosterView,br:brView,usr:usrView,set:setView,cls:clsView})[M.tab]();if(!RO()&&['emp','br','usr'].includes(M.tab)){const bb=document.createElement('button');bb.className='btn sm gh';bb.style.marginBottom='12px';bb.textContent='‹ رجوع للإعدادات';bb.onclick=()=>{M.tab='set';mShell()};const bd=document.getElementById('body');bd.insertBefore(bb,bd.firstChild)}if(M.tab==='home')addInstallBanner()}
@@ -253,6 +254,7 @@ function setView(){const body=document.getElementById('body');const em=(AUTH&&AU
  const THEME='<div class="sectl">المظهر</div><div class="grp" style="padding:12px 14px"><div class="seg" style="margin:0;width:100%">'+[['light','فاتح'],['dark','غامق'],['auto','تلقائي']].map(o=>'<button data-th="'+o[0]+'" class="'+(_th===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div></div>';
  body.innerHTML=ADD+THEME+'<div class="sectl">التطبيق</div><div class="grp"><button class="gr" id="s1"><span class="av" style="background:var(--blsoft)">⬇</span><span class="nm">تثبيت التطبيق على التليفون<span style="display:block;font-size:12px;color:var(--mut);font-weight:400">'+(isStandalone()?'مثبّت بالفعل ✓':'')+'</span></span><span class="chev">›</span></button></div><div class="sectl">الحساب</div><div class="grp"><div class="gr" style="cursor:default"><span class="nm" style="font-size:15px">مسجّل الدخول كـ<span style="display:block;font-size:13px;color:var(--mut);font-weight:400;direction:ltr;text-align:right">'+esc(em)+'</span></span><span class="pill '+(RO()?'':'in')+'">'+(RO()?'حسابات · عرض فقط':'مالك')+'</span></div></div><div style="height:14px"></div><button class="btn rd" id="s3">تسجيل الخروج</button><div class="hint" style="text-align:center">صناع السعادة · الإصدار '+APPV+'</div>';
  body.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{M.tab=b.dataset.go;mShell()});
+ if(bellAllowed()){const ns=document.createElement('div');ns.className='grp';ns.innerHTML=bellSwitch();body.insertBefore(ns,body.firstChild);bellBind(ns)}
  document.getElementById('s1').onclick=doInstall;
  body.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{localStorage.setItem('att_theme',JSON.stringify(b.dataset.th));applyTheme();setView()});
  document.getElementById('s3').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;LS.del('att_auth');manager()}}}
@@ -302,15 +304,27 @@ function clsEdit(eid,kind){
 
 
 /* ---- punch bell (cameras) ---- */
-let BELL={ids:null,t:null};
-function bellStart(){if(!CAM())return;if(BELL.t)return;
- const run=async()=>{try{const p=await rpc('att_report',{p_from:today(),p_to:today(),p_branch:null},true)||[];
-  const ids=new Set(p.map(x=>x.id));
-  if(BELL.ids){p.filter(x=>!BELL.ids.has(x.id)).sort((a,b)=>a.at<b.at?1:-1).slice(0,3).forEach(bellShow)}
-  BELL.ids=ids}catch(_){}};
- run();BELL.t=setInterval(run,12000)}
+let BELL={t:null,rows:[],busy:false};
+function bellEnabled(){return LS.get('att_notify_'+((AUTH&&AUTH.email)||''))!==false}
+function bellSwitch(){return '<button class="notify-switch" role="switch" aria-checked="'+bellEnabled()+'"><span>الإشعارات</span><i class="'+(bellEnabled()?'enabled':'')+'"></i></button>'}
+function bellBind(root){root.querySelectorAll('.notify-switch').forEach(b=>b.onclick=()=>{const on=!bellEnabled();LS.set('att_notify_'+AUTH.email,on);if(!on){const w=document.getElementById('bellwrap');if(w)w.remove()}root.querySelectorAll('.notify-switch').forEach(x=>{x.setAttribute('aria-checked',String(on));x.querySelector('i').className=on?'enabled':''});bellBadge()})}
+function bellKey(){return 'att_bell_read_'+((AUTH&&AUTH.email)||'')}
+function bellAllowed(){return !!AUTH&&(CAM()||ROLE==='owner')}
+function bellMount(){if(!bellAllowed())return;const hd=document.querySelector('.top');if(!hd)return;
+ let b=document.getElementById('nbell');if(!b){b=document.createElement('button');b.id='nbell';b.className='nbell';b.setAttribute('aria-label','الإشعارات');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="nbadge" hidden></span>';hd.appendChild(b);b.onclick=bellOpen}
+ bellBadge()}
+function bellBadge(){const b=document.getElementById('nbadge');if(!b)return;const n=BELL.rows.filter(x=>+x.id>(+LS.get(bellKey())||0)).length;b.textContent=n>99?'99+':String(n);b.hidden=!n||!bellEnabled();const el=document.getElementById('nbell');if(el)el.setAttribute('aria-label','الإشعارات، '+n+' غير مقروءة')}
+function bellOpen(){if(!bellAllowed())return;const seen=+LS.get(bellKey())||0;const rows=BELL.rows.slice().sort((a,b)=>+b.id-+a.id);
+ sheet('<h3>الإشعارات</h3>'+bellSwitch()+(rows.length?'<div class="notice-list">'+rows.map(x=>'<div class="notice-row'+(+x.id>seen?' unread':'')+'"><span class="pill '+(x.kind==='in'?'in':'out')+'">'+(x.kind==='in'?'حضور':'انصراف')+'</span><div><b>'+esc(x.employee_name)+'</b><div class="notice-meta">'+esc(bName(x.branch_id))+' · '+tm(x.at)+'</div></div>'+ (+x.id>seen?'<i></i>':'')+'</div>').join('')+'</div>':'<div class="empty">لا توجد إشعارات اليوم</div>')+'<button class="btn gh" id="nclose" style="margin-top:16px">إغلاق</button>',(bg,close)=>{bellBind(bg);bg.querySelector('#nclose').onclick=close});
+ if(rows.length)LS.set(bellKey(),Math.max(...rows.map(x=>+x.id)));bellBadge()}
+function bellStart(){if(!bellAllowed())return;if(BELL.t)return;
+ const run=async()=>{if(!bellAllowed()||BELL.busy||document.hidden)return;BELL.busy=true;try{const email=AUTH.email;const p=await rpc('att_report',{p_from:today(),p_to:today(),p_branch:null},true)||[];if(!AUTH||AUTH.email!==email)return;
+ const key='att_bell_delivered_'+email;const seen=+LS.get(key)||0;BELL.rows=p;bellMount();
+ const fresh=p.filter(x=>+x.id>seen).sort((a,b)=>+a.id-+b.id);if(bellEnabled())fresh.slice(-3).forEach(bellShow);if(fresh.length)LS.set(key,+fresh[fresh.length-1].id);
+ }catch(_){}finally{BELL.busy=false}};
+ run();BELL.t=setInterval(run,12000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)run()})}
 function bellShow(x){
- bellSound();bellCard(x)}
+ if(!bellEnabled())return;bellSound();bellCard(x)}
 function bellSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const a=new AC();
  const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type='sine';o.frequency.value=880;
  g.gain.setValueAtTime(0.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(0.3,a.currentTime+0.02);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.5);
@@ -778,4 +792,3 @@ applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('ch
    if(!sessionStorage.getItem('att_upd')){sessionStorage.setItem('att_upd','1');location.replace(location.pathname+'?u='+Date.now()+location.hash)}}}).catch(()=>{});
  chkUpd();setInterval(chkUpd,30*60*1000);
  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('att_cc')){sessionStorage.setItem('att_cc','1');location.reload()}})})();
-

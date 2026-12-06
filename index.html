@@ -367,11 +367,11 @@ html.dark .toast{background:#EEF4FA;color:#0F2438}
 .seg button.on{background:var(--card);box-shadow:0 2px 6px rgba(15,36,56,.12)}
 .emp-tl.in{background:var(--gr)}
 .emp-tl.out{background:var(--rd)}
-.bellwrap{padding:0 12px;top:0}
+.bellwrap{position:sticky;left:auto;right:auto;top:0;max-width:none;margin:8px 0 0;padding:0 12px;z-index:60}
 .bellc{border-radius:18px;box-shadow:0 10px 26px rgba(15,36,56,.16)}
 html.dark .bellc{box-shadow:0 1px 0 rgba(255,255,255,.06),0 12px 28px rgba(0,0,0,.35)}
 </style></head><body><div class="splash" id="ps"><div class="sp-card"><img src="logo.jpg" alt=""></div><div class="sp-name">صناع السعادة</div><div class="sp-sub">حضور</div><div class="sp-bar"><i></i></div></div><div id="app"></div>
-<script src="config.js?v=29"></script><script src="app.js?v=79"></script><script>
+<script src="config.js?v=29"></script><script src="app.js?v=80"></script><script>
 (function(){var tried=0;function heal(){try{if(tried)return;tried=1;try{sessionStorage.setItem('att_boot','1')}catch(e){}
  if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){})}
  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}

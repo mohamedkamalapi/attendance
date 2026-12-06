@@ -43,6 +43,5 @@ jobs:
       - name: Commit
         run: |
           git add splash-*.png
-          git pull --rebase origin main
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "splash: navy background" || echo "nothing to commit"
           git push

@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=92;
+const APPV=93;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -50,7 +50,7 @@ const initial=n=>(String(n).trim()[0]||'؟');
 let DEFER=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFER=e;addInstallBanner()});window.addEventListener('appinstalled',()=>{DEFER=null;const b=document.getElementById('ib');if(b)b.remove()});
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const IC_SHARE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 00-1 1v8a1 1 0 001 1h14a1 1 0 001-1v-8a1 1 0 00-1-1h-1"/></svg>';
+const IC_SHARE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0E7A52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 00-1 1v8a1 1 0 001 1h14a1 1 0 001-1v-8a1 1 0 00-1-1h-1"/></svg>';
 async function doInstall(){
  if(isStandalone()){toast('التطبيق مثبّت بالفعل');return}
  if(DEFER){const d=DEFER;DEFER=null;try{d.prompt();await d.userChoice}catch(_){}const b=document.getElementById('ib');if(b)b.remove();return}
@@ -83,7 +83,7 @@ function updPend(){const w=document.querySelector('.wrap');if(!w||!document.getE
  const n=PEND.filter(p=>p.st!=='f').length,f=PEND.filter(p=>p.st==='f').length,off=navigator.onLine===false;
  if(!n&&!f&&!off){if(d)d.remove();return}
  if(!d){d=document.createElement('div');d.id='pd';w.insertBefore(d,w.firstChild)}
- d.style.cssText='border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px;line-height:1.6;display:flex;gap:8px;align-items:center;'+(f?'background:#FBEBE9;color:#C6302A':n?'background:#EDF1F7;color:#3E5C8A':'background:#e8f1ff;color:#0B3B2C');
+ d.style.cssText='border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px;line-height:1.6;display:flex;gap:8px;align-items:center;'+(f?'background:#FBEBE9;color:#C6302A':n?'background:#EDF1F7;color:#3E5C8A':'background:#E6F3EC;color:#0B3B2C');
  d.innerHTML=(f?'⚠ '+f+' تسجيل تعذر رفعه، بلّغ المدير. ':'')+(n?'⏳ '+n+' تسجيل محفوظ على التليفون في انتظار الرفع'+(off?' (لا يوجد اتصال)':''):(off&&!f?'لا يوجد اتصال بالنت. التسجيل شغال وهيترفع لما النت يرجع.':''))}
 async function syncItem(it){if(it.lock)return{pending:true};it.lock=1;
  try{
@@ -560,8 +560,8 @@ function jobFields(j){const o=j&&!JOBS.includes(j);return '<label>الوظيفة
 function jobBind(bg){const sl=bg.querySelector('#jb'),x=bg.querySelector('#jx');const hb=bg.querySelector('#hb');const tg=()=>{if(hb)hb.style.display=NOATT.includes(sl.value)?'none':''};sl.onchange=()=>{x.style.display=sl.value==='x'?'':'none';if(sl.value==='x')x.focus();tg()};tg()}
 const jobVal=bg=>{const v=bg.querySelector('#jb').value;return v==='x'?(bg.querySelector('#jx').value.trim()||null):(v||null)};
 const subLine=e=>[e.job,e.emp_code||e.code].filter(Boolean).join(' · ');
-const JCOL={'مدير منطقة':['#EDF1F7','#3E5C8A'],'مدير فروع':['#e8f1ff','#0a6ae0'],'مدير فرع':['#E6F3EC','#0E7A52'],'سيلز أول':['#EDF1F7','#3E5C8A'],'سيلز تاني':['#EDF1F7','#3E5C8A'],'أخرى':['#F4F4F1','#7A7C72']};
-const JDARK={'مدير منطقة':['#16211C','#7A9AC8'],'مدير فروع':['#0B3B2C','#2FA46B'],'مدير فرع':['#0c2812','#2FA46B'],'سيلز أول':['#12140F','#3E5C8A'],'سيلز تاني':['#0b2830','#7A9AC8'],'أخرى':['#25312A','#D9D9D2']};
+const JCOL={'مدير منطقة':['#EDF1F7','#3E5C8A'],'مدير فروع':['#E6F3EC','#0E7A52'],'مدير فرع':['#E6F3EC','#0E7A52'],'سيلز أول':['#EDF1F7','#3E5C8A'],'سيلز تاني':['#EDF1F7','#3E5C8A'],'أخرى':['#F4F4F1','#7A7C72']};
+const JDARK={'مدير منطقة':['#16211C','#7A9AC8'],'مدير فروع':['#0B3B2C','#2FA46B'],'مدير فرع':['#0c2812','#2FA46B'],'سيلز أول':['#12140F','#3E5C8A'],'سيلز تاني':['#0B3B2C','#7A9AC8'],'أخرى':['#25312A','#D9D9D2']};
 const jobPill=j=>{if(!j)return '';const c=JCOL[j]||JCOL['أخرى'];const d=JDARK[j]||JDARK['أخرى'];return '<span class="jp" style="--jb:'+c[0]+';--jf:'+c[1]+';--jbd:'+d[0]+';--jfd:'+d[1]+'">'+esc(j)+'</span>'};
 const jobLine=e=>{const cd=e.emp_code||e.code;const p=jobPill(e.job);if(!p&&!cd)return '';return '<small style="display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px">'+p+(p&&cd?' ':'')+(cd?esc(String(cd)):'')+'</small>'};
 const dupMsg=err=>/duplicate|unique|23505/i.test(String(err&&(err.message||err)))?'الكود مستخدم لموظف آخر':'تعذر الحفظ';

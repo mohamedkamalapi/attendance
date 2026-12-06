@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=78;
+const APPV=79;
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
@@ -318,6 +318,7 @@ function bellSound(){try{const AC=window.AudioContext||window.webkitAudioContext
 function bellCard(x){const on=x.kind==='in';const bn=bName(x.branch_id);
  let w=document.getElementById('bellwrap');
  if(!w){w=document.createElement('div');w.id='bellwrap';w.className='bellwrap';document.body.appendChild(w)}
+ const hd=document.querySelector('.top');w.style.top=((hd?hd.getBoundingClientRect().bottom:0)+8)+'px';
  const c=document.createElement('div');c.className='bellc'+(on?'':' out');
  c.innerHTML='<div class="bellav">'+esc(initial(x.employee_name||''))+'</div><div class="belltx"><div class="bellnm">'+esc(x.employee_name||'')+'</div><div class="bellsub"><span class="pill '+(on?'in':'out')+'">'+(on?'حضور':'انصراف')+'</span><span class="t">'+tm(x.at)+'</span>'+(bn?'<span>'+esc(bn)+'</span>':'')+'</div></div><button class="bellx" aria-label="قفل">✕</button>';
  const bx=c.querySelector('.bellx');bx.onclick=()=>{c.remove();if(!w.children.length)w.remove()};

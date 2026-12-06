@@ -1,14 +1,14 @@
 {
  "id": "/attendance/?app=hudur",
- "name": "حضور",
- "short_name": "حضور",
+ "name": "صناع السعادة",
+ "short_name": "صناع السعادة",
  "description": "حضور وانصراف - صناع السعادة",
  "start_url": "./?src=pwa",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#0a84ff",
- "theme_color": "#f2f2f7",
+ "background_color": "#0F2237",
+ "theme_color": "#0F2237",
  "dir": "rtl",
  "lang": "ar",
  "icons": [

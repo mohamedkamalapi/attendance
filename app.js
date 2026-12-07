@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=128;
+const APPV=129;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -271,7 +271,7 @@ async function manager(){
  try{await ensureTok();MGR=await rpc('att_my_mgr',{},true);ROLE=MGR&&MGR.role;if(typeof ROLE!=='string')ROLE=null;const ok=!!ROLE;if(!ok){return mLogin('هذا الحساب غير مصرح له بدخول المدير',true)}}
  catch(e){if(e.status===401||e.status===400){AUTH=null;LS.del('att_auth');return mLogin()}$app.innerHTML='<div class="wrap"><div class="empty">لا يوجد اتصال بالإنترنت<br><br><button class="btn sm" onclick="location.reload()">إعادة المحاولة</button></div></div>';return}
  if(!M.rp.from){M.rp.from=M.rp.to=today()}
- await loadBase();if(MGR&&MGR.branch_ids&&MGR.branch_ids.length===1&&ROLE!=='owner'&&ROLE!=='branches'){const bb=M.branches.find(x=>x.id===MGR.branch_ids[0]);if(bb&&bb.code){K.code=String(bb.code);K.branch=bb.name;try{LS.set('att_code',K.code);LS.set('att_branch',K.branch)}catch(_){};try{return await kiosk()}catch(e){mShell()}}}mShell();pruneOld()}
+ await loadBase();mShell();pruneOld()}
 function mLogin(msg,bad){
  if(bad){AUTH=null;LS.del('att_auth')}
  $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button></div>';
@@ -411,7 +411,9 @@ async function homeView(){
  const lateN=act.filter(e=>{const f=fIn.get(e.id);return f&&e.start_time?lateOf(e.start_time,e.grace_min,f)>0:false}).length;
  const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
  body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
- body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body);if(ROLE==='area')areaDevices(body);killSplash()}
+ body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body);if(ROLE==='area')areaDevices(body);
+ if(ROLE==='branch'&&MGR&&MGR.branch_ids&&MGR.branch_ids.length===1){const _b=M.branches.find(x=>x.id===MGR.branch_ids[0]);if(_b&&_b.code){const _btn=document.createElement('button');_btn.className='btn';_btn.style.marginBottom='14px';_btn.textContent='فتح شاشة تسجيل الحضور · '+_b.name;_btn.onclick=()=>{K.code=String(_b.code);K.branch=_b.name;kiosk()};const _g=body.querySelector('.greet');if(_g&&_g.parentNode===body)body.insertBefore(_btn,_g.nextSibling);else body.insertBefore(_btn,body.firstChild)}}
+ killSplash()}
 async function areaDevices(body){return;let ds=[];try{const r=await rpc('att_dev_list',{p_branch:null},true);if(r&&r.ok)ds=(r.devices||[]).filter(d=>!d.revoked_at)}catch(_){return}
  if(!ds.length||!body)return;
  const w=document.createElement('div');w.innerHTML='<div class="sectl">تليفونات فروعك المربوطة</div><div class="grp" style="padding:10px 12px">'+ds.map(d=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-size:14px">'+esc(bName(d.branch_id))+' · '+esc(d.label||'تليفون')+'<span style="display:block;font-size:12px;color:var(--mut)">آخر استخدام '+tm(d.last_seen)+'</span></span><button class="btn sm gh" data-dv="'+d.token+'">فك الربط</button></div>').join('')+'</div>';

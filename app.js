@@ -18,7 +18,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=154;
+const APPV=155;
 function fdS(d){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',month:'short'});
@@ -171,7 +171,7 @@ async function ensureTok(){if(AUTH&&AUTH.exp&&Date.now()>AUTH.exp&&AUTH.refresh_
 function saveAuth(j){AUTH={access_token:j.access_token,refresh_token:j.refresh_token,email:(j.user&&j.user.email)||(AUTH&&AUTH.email)||'',exp:Date.now()+((j.expires_in||3600)-90)*1000};LS.set('att_auth',AUTH)}
 /* ---------- ui helpers ---------- */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
-let _lk=0,_sy=0,_pg=[];
+let _lk=0,_sy=0,_pg=[],_skipPop=0;
 function lockScroll(){if(_lk++)return;_sy=window.scrollY||document.documentElement.scrollTop||0;const b=document.body,h=document.documentElement;
  b.style.position='fixed';b.style.top=(-_sy)+'px';b.style.left='0';b.style.right='0';b.style.width='100%';b.style.overflow='hidden';h.style.overflow='hidden';
  _pg=[].slice.call(document.querySelectorAll('.pgx')).map(el=>({el:el,y:el.scrollTop}));_pg.forEach(o=>{o.el.style.overflow='hidden'})}
@@ -182,7 +182,7 @@ function sheet(html,onMount){const bg=document.createElement('div');bg.className
  bg.addEventListener('click',e=>{if(e.target===bg)close()});document.body.appendChild(bg);lockScroll();
  const _sx=bg.querySelector('.sx');if(_sx)_sx.onclick=function(){close()};
  try{history.pushState({sh:1},'')}catch(_){}
- function close(noHist){unlockScroll();bg.remove();if(!noHist&&history.state&&history.state.sh){try{history.back()}catch(_){}}}
+ function close(noHist){unlockScroll();bg.remove();if(!noHist&&history.state&&history.state.sh){_skipPop++;try{history.back()}catch(_){}}}
  bg.close=close;if(onMount)onMount(bg,close);return bg}
 function confirmBox(msg,okTxt){return new Promise(res=>{sheet('<h3>تأكيد</h3><div class="sub">'+esc(msg)+'</div><button class="btn rd" id="cy">'+esc(okTxt||'تأكيد')+'</button><div style="height:10px"></div><button class="btn gh" id="cn">إلغاء</button>',(bg,close)=>{bg.querySelector('#cy').onclick=()=>{close();res(true)};bg.querySelector('#cn').onclick=()=>{close();res(false)}})})}
 const initial=n=>(String(n).trim()[0]||'؟');
@@ -1052,7 +1052,7 @@ function splash(){let d=document.getElementById('ps');
 function killSplash(){const d=document.getElementById('ps');if(!d||d.classList.contains('out'))return;try{document.documentElement.style.background=''}catch(_){}d.classList.add('out');setTimeout(()=>{if(d.parentNode)d.remove()},520)}
 function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}return mLogin()}
 window.addEventListener('hashchange',route);
-window.addEventListener('popstate',function(){const _s=document.querySelector('.sheet-bg');if(_s&&_s.close)_s.close(true)});
+window.addEventListener('popstate',function(){if(_skipPop>0){_skipPop--;return}const _ss=document.querySelectorAll('.sheet-bg');const _s=_ss.length?_ss[_ss.length-1]:null;if(_s&&_s.close)_s.close(true)});
 watchLang();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(_){}}).catch(()=>{});
 try{if(AUTH){LS.del('att_code');LS.del('att_branch');LS.del('att_phb');K.code=null;K.branch=null}}catch(_){}

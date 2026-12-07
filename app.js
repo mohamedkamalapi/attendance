@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=143;
+const APPV=144;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -662,10 +662,11 @@ async function accDetail(eid,month){
 }
 
 function empView(){const body=document.getElementById('body');
- if(!M.eb&&M.branches&&M.branches.length)M.eb=String(M.branches[0].id);
+ if(!M.branches||!M.branches.length){body.innerHTML='<div class="empty">جاري التحميل…</div>';loadBase().then(function(){empView()}).catch(function(){body.innerHTML='<div class="empty">تعذر التحميل</div>'});return}
+ if(!M.eb)M.eb=String(M.branches[0].id);
  const list=M.all.filter(e=>String(e.branch_id)===M.eb);
  const BRITEMS=M.branches.map(function(b){return {v:String(b.id),label:b.name+' ('+M.all.filter(function(e){return e.branch_id===b.id&&e.active}).length+')'}});
- body.innerHTML='<label style="margin-top:0">الفرع</label>'+pkSel('eb',BRITEMS,M.eb,'اختر الفرع','الفرع')+(ROLE!=='owner'?'<div class="hint">عرض فقط</div>':'<div class="row" style="margin:14px 0"><button class="btn sm" id="ad">+ إضافة موظف</button><button class="btn sm gh" id="bk">إضافة عدة أسماء</button></div>')+'<div id="el">'+(list.length?'<div class="egrid">'+list.map(e=>'<button class="etile" data-id="'+e.id+'" style="'+(e.active?'':'opacity:.5')+'">'+avHtml(e,'av')+'<span class="enm">'+esc(e.name)+'</span><span class="ecd">'+esc(e.job||'بدون وظيفة')+'</span><span class="pill" style="font-size:11px;padding:2px 8px">'+(!e.active?'متوقف':e.att===false?'بدون حضور':hm(+e.req_hours)+' ساعة')+'</span></button>').join('')+'</div>':'<div class="empty">لا يوجد موظفون في هذا الفرع بعد.<br>اضغط "إضافة موظف" أو "إضافة عدة أسماء".</div>')+'</div>'+(canEmp()?'':'')+'';
+ body.innerHTML='<label style="margin-top:0">الفرع</label>'+pkSel('eb',BRITEMS,M.eb,'اختر الفرع','الفرع')+(ROLE!=='owner'?'<div class="hint">عرض فقط</div>':'<div class="row" style="margin:14px 0"><button class="btn sm" id="ad">+ إضافة موظف</button><button class="btn sm gh" id="bk">إضافة عدة أسماء</button></div>')+'<div id="el">'+(list.length?'<div class="egrid">'+list.map(e=>'<button class="etile" data-id="'+e.id+'" style="'+(e.active?'':'opacity:.5')+'">'+avHtml(e,'av')+'<span class="enm">'+esc(e.name)+'</span><span class="ecd">'+esc(e.job||'بدون وظيفة')+'</span><span class="pill" style="font-size:11px;padding:2px 8px">'+(!e.active?'متوقف':e.att===false?'بدون حضور':hm(+e.req_hours)+' ساعة')+'</span></button>').join('')+'</div>':'<div class="empty">لا يوجد موظفون في هذا الفرع بعد.'+(ROLE==='owner'?'<br>اضغط "إضافة موظف" أو "إضافة عدة أسماء".':'')+'</div>')+'</div>'+(canEmp()?'':'')+'';
  pkWire(body,'eb',BRITEMS,function(v){M.eb=v;empView()});
  if(ROLE==='owner'){const _ad=document.getElementById('ad'),_bk=document.getElementById('bk');if(_ad)_ad.onclick=()=>addEmp(false);if(_bk)_bk.onclick=()=>addEmp(true)}
  body.querySelectorAll('.etile[data-id]').forEach(b=>b.onclick=()=>RO()?(M.all.find(x=>x.id===b.dataset.id).att===false?0:accDetail(b.dataset.id)):editEmp(b.dataset.id))}

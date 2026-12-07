@@ -7,6 +7,9 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(_){return 
 const CO='صناع السعادة';
 const LOGO='<img src="mark.png" alt="">';
 const NAME='حضور';
+const LANG_UI=false;
+let LANG=LS.get('att_lang')||'ar';
+const LOC=function(){return LANG==='en'?'en-GB':'ar-EG-u-nu-latn'};
 /* ---------- time ---------- */
 const fT=new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit',hour12:true});
 const fD=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
@@ -15,16 +18,13 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=153;
+const APPV=154;
 function fdS(d){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
 /* ---------- api ---------- */
-const LANG_UI=false;
-let LANG=LS.get('att_lang')||'ar';
-const LOC=function(){return LANG==='en'?'en-GB':'ar-EG-u-nu-latn'};
 const EN={"الرئيسية":"Home",
 "الملخص":"Summary",
 "الموظفون":"Employees",

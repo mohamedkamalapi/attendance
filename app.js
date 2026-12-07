@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=135;
+const APPV=136;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -263,7 +263,9 @@ function notYet(e){return Date.now()<empEndMs(e)}
 function lastEndLabel(){let mx=0;M.emps.filter(e=>e.active).forEach(e=>{const x=empEndMs(e);if(x>mx)mx=x});if(!mx)return'';return tm(new Date(mx).toISOString())}
 const hm=h=>{if(h==null)return'—';const m=Math.round(Math.abs(h)*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
 const sg=h=>'<bdi dir="ltr">'+(h<0?'-':'+')+hm(h)+'</bdi>';
-const ST=function(a){return '<div class="bgrid4">'+a.map(function(o){return '<div class="bstat '+o[2]+'"><div class="bb"></div><div class="bn">'+o[0]+'</div><div class="bl">'+o[1]+'</div></div>'}).join('')+'</div>'};
+const ST=function(a){return '<div class="bgrid4">'+a.map(function(o){return '<div class="bstat '+o[2]+'"><div class="bb"></div><div class="bn">'+o[0]+'</div>'+(o[3]?'<div class="bu">'+o[3]+'</div>':'')+'<div class="bl">'+o[1]+'</div></div>'}).join('')+'</div>'};
+function fitStatNums(){var ns=document.querySelectorAll('.bstat .bn');for(var i=0;i<ns.length;i++){var n=ns[i];n.style.fontSize='';var host=n.parentNode;if(!host||!host.clientWidth)continue;var box=host.clientWidth-28;var s=parseFloat(getComputedStyle(n).fontSize)||24;var g=0;while(n.scrollWidth>box&&s>10&&g<80){s-=0.5;n.style.fontSize=s+'px';g++}}}
+try{window.addEventListener('resize',function(){setTimeout(fitStatNums,60)})}catch(_){}
 let ROLE=null,MGR=null;const RO=()=>ROLE==='accounts'||ROLE==='cameras';const CAM=()=>ROLE==='cameras';const canEmp=()=>ROLE==='owner'||ROLE==='branches'||ROLE==='area';
 async function manager(){
  if(clockT){clearInterval(clockT);clockT=null}
@@ -281,7 +283,7 @@ function mLogin(msg,bad){
  document.getElementById('go').onclick=go;document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')go()}}
 async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id);await signPhotos(e.map(x=>x.photo))}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
-function mShell(){
+function mShell(){setTimeout(fitStatNums,150);
  bellStart();const SETT=['set','الإعدادات'];const T=(ROLE==='area'||ROLE==='branch')?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],SETT]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التعديلات'],SETT]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],SETT]):[['home','الرئيسية'],['sum','الملخص'],['ros','الموظفون'],SETT]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area'||ROLE==='branch')&&(M.tab==='br'||M.tab==='usr'))M.tab='home';if((ROLE==='area'||ROLE==='branch')&&!['home','sum','emp','set'].includes(M.tab))M.tab='home';if(M.tab==='usr'&&ROLE!=='owner')M.tab='set';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
  $app.innerHTML='<div class="top">'+(M.tab&&M.tab!=='home'?'<button id="bk" class="bk" aria-label="رجوع">›</button>':'')+'<div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div><button id="thm" class="thm" aria-label="الوضع الليلي">☾</button></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  bellMount();
@@ -537,7 +539,7 @@ function rowSheet(w){
 M.sm={q:'m',from:null,to:null,branch:'',emp:'',rows:[]};
 function smQ(q){const t=today(),s=M.sm;s.q=q;if(q==='t')s.from=s.to=t;else if(q==='w'){s.from=addDays(t,-6);s.to=t}else if(q==='m'){s.from=t.slice(0,8)+'01';s.to=t}else if(q==='p'){const d=new Date(t.slice(0,8)+'01T12:00:00Z');d.setUTCDate(0);const e=d.toISOString().slice(0,10);s.from=e.slice(0,8)+'01';s.to=e}}
 const SQN={t:'اليوم',w:'٧ أيام',m:'هذا الشهر',p:'الشهر الماضي'};
-async function sumView(){
+async function sumView(){setTimeout(fitStatNums,120);
  const s=M.sm;if(!s.from)smQ('m');const body=document.getElementById('body');
  const emps=M.emps.filter(e=>!s.branch||String(e.branch_id)===s.branch);
  if(s.emp&&!emps.some(e=>e.id===s.emp))s.emp='';
@@ -559,15 +561,15 @@ async function sumView(){
  const th=list.reduce((x,a)=>x+a.h,0),tr=list.reduce((x,a)=>x+a.req,0),act=list.filter(a=>a.n).length;
  const tlm=list.reduce((x,a)=>x+a.lm,0),tln=list.reduce((x,a)=>x+a.ln,0);
  const scope=s.emp?'الموظف المحدد':s.branch?'فرع '+bName(+s.branch):'كل الموظفين';
- let h=ST([[hmW(tr),'التارجت الشهري','b'],[hmW(th),'الحضور الفعلي','g'],[(tr?hmW(Math.abs(th-tr)):'—'),(tr?(th>=tr?'زيادة عن التارجت':'عجز عن التارجت'):'الفرق'),(th>=tr?'g':'r')],[list.length,'عدد الموظفين','b']])+(CAM()?'':'<div class="row" style="margin-bottom:8px"><button class="btn sm gh" id="xa">تصدير Excel</button><button class="btn sm gh" id="mr">تقرير شهري</button></div>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+fdS(s.from)+'</bdi> إلى <bdi>'+fdS(s.to)+'</bdi></div><div class="sectl">ساعات كل موظف</div>';
- h+=list.length?'<div class="egrid">'+list.map(a=>'<button class="etile" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="enm">'+esc(a.e.name)+'</span><span class="ecd">'+esc(bName(a.e.branch_id))+'</span><span class="pill '+(a.days?'in':'')+'" style="font-size:13px"><bdi>'+(a.days?hmW(a.h):'—')+'</bdi></span><span class="ecd">التارجت '+hm(a.req)+(a.days?' · '+(a.h>=a.req?'زيادة ':'عجز ')+hm(Math.abs(a.h-a.req)):'')+'</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
+ let h=ST([[hm(tr),'التارجت الشهري','b','ساعة:دقيقة'],[hm(th),'الحضور الفعلي','g','ساعة:دقيقة'],[(tr?hm(Math.abs(th-tr)):'—'),(tr?(th>=tr?'زيادة عن التارجت':'عجز عن التارجت'):'الفرق'),(th>=tr?'g':'r'),(tr?'ساعة:دقيقة':'')],[list.length,'عدد الموظفين','b','موظف']])+(CAM()?'':'<div class="row" style="margin-bottom:8px"><button class="btn sm gh" id="xa">تصدير Excel</button><button class="btn sm gh" id="mr">تقرير شهري</button></div>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+fdS(s.from)+'</bdi> إلى <bdi>'+fdS(s.to)+'</bdi></div><div class="sectl">ساعات كل موظف</div>';
+ h+=list.length?'<div class="egrid">'+list.map(a=>'<button class="etile" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="enm">'+esc(a.e.name)+'</span><span class="ecd">'+esc(bName(a.e.branch_id))+'</span><span class="pill '+(a.days?'in':'')+'" style="font-size:13px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi></span><span class="ecd">التارجت '+hm(a.req)+(a.days?' · '+(a.h>=a.req?'زيادة ':'عجز ')+hm(Math.abs(a.h-a.req)):'')+'</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
  const R=document.getElementById('sres');R.innerHTML=h;
  const syncS=()=>{const ft=dateErr(document.getElementById('derr'),document.getElementById('df'),document.getElementById('dt'));if(!ft)return false;if(ft[0]!==s.from||ft[1]!==s.to){toast('التاريخ اتغير، بحدّث البيانات الأول');re();return false}return true};
  const dl=(eid,nm)=>{if(!syncS())return;const rs=rows.filter(w=>!eid||w.eid===eid);if(!rs.length){toast('لا توجد تسجيلات في هذه الفترة');return}exportXlsx(rs,s,nm?'attendance-'+nm.replace(/\s+/g,'_'):'attendance-all')};
  const xa=document.getElementById('xa');if(xa)xa.onclick=()=>dl(s.emp,null);
  const mrb=document.getElementById('mr');if(mrb)mrb.onclick=()=>monthReportSheet();
  R.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const a=agg.get(b.dataset.e),e=a.e;const rs=rows.filter(w=>w.eid===e.id);
-  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+fdS(s.from)+'</bdi> إلى <bdi>'+fdS(s.to)+'</bdi></div>'+ST([[hm(a.req),'التارجت (ساعات)','b'],[hm(a.h),'الحضور الفعلي (ساعات)','g'],[(a.days?hm(Math.abs(a.h-a.req)):'—'),(a.days?(a.h>=a.req?'زيادة':'عجز'):'الفرق'),(a.h>=a.req?'g':'r')],[a.days,'أيام الحضور','b']])+(rs.length?'<div class="sectl" style="margin-top:14px">الأيام</div><div class="dayrow">'+rs.map(w=>{const dd=new Date(w.day+'T12:00:00Z');return '<div class="daycard'+(w.pairs?'':' miss')+'"><div class="dwk">'+dayWk.format(dd)+'</div><div class="dnum">'+(+w.day.slice(8,10))+'</div><div class="dmo">'+dayMo.format(dd)+'</div><div class="dtm"><span>'+(w.fin?tm(w.fin):'—')+'</span><span>'+(w.lout?tm(w.lout):'—')+'</span></div><div class="dhr pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi>'+(w.pairs?'<i>ساعات</i>':'')+'</div></div>'}).join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+(CAM()?'':'<button class="btn sm gh" id="xe" style="display:block;margin:14px auto 0">تصدير Excel لـ '+esc(e.name)+'</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
+  const bg=sheet('<h3>'+esc(e.name)+'</h3><div class="sub">'+esc(bName(e.branch_id))+' · <bdi>'+fdS(s.from)+'</bdi> إلى <bdi>'+fdS(s.to)+'</bdi></div>'+ST([[hm(a.req),'التارجت الشهري','b','ساعة:دقيقة'],[hm(a.h),'الحضور الفعلي','g','ساعة:دقيقة'],[(a.days?hm(Math.abs(a.h-a.req)):'—'),(a.days?(a.h>=a.req?'زيادة عن التارجت':'عجز عن التارجت'):'الفرق'),(a.h>=a.req?'g':'r'),(a.days?'ساعة:دقيقة':'')],[a.days,'أيام الحضور','b','يوم']])+(rs.length?'<div class="sectl" style="margin-top:14px">الأيام</div><div class="dayrow">'+rs.map(w=>{const dd=new Date(w.day+'T12:00:00Z');return '<div class="daycard'+(w.pairs?'':' miss')+'"><div class="dwk">'+dayWk.format(dd)+'</div><div class="dnum">'+(+w.day.slice(8,10))+'</div><div class="dmo">'+dayMo.format(dd)+'</div><div class="dtm"><span>'+(w.fin?tm(w.fin):'—')+'</span><span>'+(w.lout?tm(w.lout):'—')+'</span></div><div class="dhr pill '+(w.pairs?'in':'out')+'"><bdi>'+(w.pairs?hm(w.hours):'ناقص')+'</bdi>'+(w.pairs?'<i>ساعات</i>':'')+'</div></div>'}).join('')+'</div>':'<div class="empty">لا توجد تسجيلات</div>')+(CAM()?'':'<button class="btn sm gh" id="xe" style="display:block;margin:14px auto 0">تصدير Excel لـ '+esc(e.name)+'</button>')+'<button class="btn gh" id="cl" style="margin-top:8px">إغلاق</button>');
   bg.querySelector('#cl').onclick=bg.close;const xe=bg.querySelector('#xe');if(xe)xe.onclick=()=>dl(e.id,e.name)})}
 
 /* ---- auto-delete punch photos older than 90 days (owner, once a day; records and hours stay) ---- */

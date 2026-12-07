@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=100;
+const APPV=101;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -137,7 +137,7 @@ async function kiosk(){
  await loadEmps();loadKioskPhotos();
 }
 async function loadEmps(){
- if(!(await devCheck())){toast('التليفون اتفك ربطه من الإدارة');return linkScreen('التليفون ده اتفك ربطه من الإدارة. اكتب كود الفرع من جديد علشان تربطه تاني.')}
+ if(!(await devCheck())){return linkScreen('التليفون ده اتفك ربطه من الإدارة. اكتب كود الفرع من جديد علشان تربطه تاني.')}
  const c=LS.get('att_oc');
  if(c&&c.code===K.code&&c.r&&!K.cshown){K.cshown=1;const stale=c.day!==cairoDay(new Date());K.base=(c.r.employees||[]).map(e=>stale?Object.assign({},e,{last_kind:null,last_at:null}):e);K.branch=c.r.branch.name;const bn=document.getElementById('bn');if(bn)bn.textContent=K.branch;applyPend();drawList();updPend()}
  try{const r=await rpc('att_open',{p_code:K.code});

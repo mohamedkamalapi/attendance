@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=123;
+const APPV=124;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -95,7 +95,7 @@ const newCid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-
 let PEND=[],SYNCING=false;
 async function loadPend(){try{PEND=await OB.all()}catch(_){}applyPend();updPend()}
 function applyPend(){const base=K.base||[];const today=cairoDay(new Date());const pb=K.phb||{};
- K.emps=base.map(e=>{const l=PEND.filter(p=>p.emp===e.id&&p.st!=='f'&&cairoDay(new Date(p.at))===today).sort((a,b)=>a.at<b.at?1:-1)[0];const o=l?Object.assign({},e,{last_kind:l.kind,last_at:l.at}):Object.assign({},e);if(pb[e.id])o.photo_b64=pb[e.id];return o})}
+ K.emps=base.map(e=>{const l=PEND.filter(p=>p.emp===e.id&&p.st!=='f'&&p.type!=='leave'&&cairoDay(new Date(p.at))===today).sort((a,b)=>a.at<b.at?1:-1)[0];const o=l?Object.assign({},e,{last_kind:l.kind,last_at:l.at}):Object.assign({},e);if(pb[e.id])o.photo_b64=pb[e.id];return o})}
 function updPend(){const w=document.querySelector('.wrap');if(!w||!document.getElementById('scan'))return;let d=document.getElementById('pd');
  const n=PEND.filter(p=>p.st!=='f').length,f=PEND.filter(p=>p.st==='f').length,off=navigator.onLine===false;
  if(!n&&!f&&!off){if(d)d.remove();return}
@@ -104,6 +104,7 @@ function updPend(){const w=document.querySelector('.wrap');if(!w||!document.getE
  d.innerHTML=(f?'⚠ '+f+' تسجيل تعذر رفعه، بلّغ المدير. ':'')+(n?'⏳ '+n+' تسجيل محفوظ على التليفون في انتظار الرفع'+(off?' (لا يوجد اتصال)':''):(off&&!f?'لا يوجد اتصال بالنت. التسجيل شغال وهيترفع لما النت يرجع.':''))}
 async function syncItem(it){if(it.lock)return{pending:true};it.lock=1;
  try{
+  if(it.type==='leave'){const r=await rpc('att_request_leave',{p_code:it.code,p_employee:it.emp,p_day:it.day});if(r&&r.ok){try{await OB.del(it.cid)}catch(_){}PEND=PEND.filter(p=>p.cid!==it.cid);return{ok:true}}if(r&&r.err==='already'){try{await OB.del(it.cid)}catch(_){}PEND=PEND.filter(p=>p.cid!==it.cid);return{ok:true,dup:true}}return{pending:true}}
   if(it.blob&&!it.phDone){try{const h={apikey:KEY,'Content-Type':'image/jpeg','x-upsert':'false'};const r=await fetch(URL_+'/storage/v1/object/att-photos/'+it.pn,{method:'POST',headers:h,body:it.blob});
     if(r.ok||r.status===400||r.status===409||r.status===413){if(!r.ok&&r.status===413)it.pn=null;it.phDone=true}else throw new Error('ph'+r.status)}catch(e){throw e}}
   const r=await rpc('att_punch_sync',{p_code:it.code,p_employee:it.emp,p_kind:it.kind,p_at:it.at,p_cid:it.cid,p_lat:it.lat,p_lng:it.lng,p_acc:it.acc,p_photo:it.blob?it.pn:null});
@@ -807,7 +808,7 @@ async function leaveReq(id){const e=K.emps.find(x=>x.id===id);if(!e)return;
  hist();
  bg.querySelector('#ls').onclick=async()=>{const d=bg.querySelector('#ld').value,er=bg.querySelector('#er');er.textContent='';if(!d)return;const b=bg.querySelector('#ls');b.disabled=true;
   try{const r=await rpc('att_request_leave',{p_code:K.code,p_employee:id,p_day:d});
-   if(r&&r.ok){toast('تم إرسال الطلب');hist()}else er.textContent=r&&r.err==='already'?'اليوم ده متسجل له إجازة أو غياب':r&&r.err==='date'?'اختار يوم من النهارده لحد ٦٠ يوم':'تعذر الإرسال'}catch(_){er.textContent='تعذر الإرسال، تأكد من الإنترنت'}b.disabled=false}}
+   if(r&&r.ok){toast('تم إرسال الطلب');hist()}else er.textContent=r&&r.err==='already'?'اليوم ده متسجل له إجازة أو غياب':r&&r.err==='date'?'اختار يوم من النهارده لحد ٦٠ يوم':'تعذر الإرسال'}catch(_){try{const it={cid:newCid(),type:'leave',code:K.code,emp:id,name:e.name,day:d,kind:'leave',at:new Date().toISOString(),st:'p'};await OB.put(it);PEND.push(it);updPend();toast('اتحفظ على التليفون وهيتبعت لما النت يرجع');hist()}catch(__){er.textContent='تعذر الإرسال'}}b.disabled=false}}
 /* manual punch: try to take a quiet evidence photo (never blocks) */
 async function quietPhoto(){try{if(!LS.get('att_camok'))return null;const c=await camOverlay('');c.d.style.cssText='position:fixed;left:-9999px;width:2px;height:2px;opacity:0';await new Promise(r=>setTimeout(r,700));const b=await snap(c.video);c.stop();return b}catch(_){return null}}
 /* ---- month calendar (manager) ---- */

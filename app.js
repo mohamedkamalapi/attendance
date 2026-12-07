@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=109;
+const APPV=110;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -404,8 +404,8 @@ async function homeView(){
  const tdy=today(),lvS=new Set();if(M.lv)M.lv.forEach((k,key)=>{const q=key.split('|');if(q[0]===tdy&&k==='leave')lvS.add(q[1])});
  const fIn=new Map();p.forEach(x=>{if(x.kind!=='in')return;const c=fIn.get(x.employee_id);if(!c||new Date(x.at)<new Date(c))fIn.set(x.employee_id,x.at)});
  const lateN=act.filter(e=>{const f=fIn.get(e.id);return f&&e.start_time?lateOf(e.start_time,e.grace_min,f)>0:false}).length;
- const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)&&notYet(e)).length,absN=act.filter(e=>!did(e)&&!lvS.has(e.id)&&!notYet(e)).length;const dayClosed=act.length>0&&act.every(e=>did(e)||lvS.has(e.id)||!notYet(e));
- body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[absN,'غياب','r'],[lvN,'في إجازة','b']])+'<div class="daybar">'+(dayClosed?'اليوم مقفول وجاهز · كل التسجيلات محفوظة':'الوردية شغالة · اليوم بيتقفل تلقائيًا '+lastEndLabel())+'</div>'+'<div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
+ const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
+ body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع (اضغط على الفرع لتفاصيل اليوم)</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
  body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});if(ROLE==='branches'||ROLE==='area')reqBanner(body);if(ROLE==='area')areaDevices(body)}
 async function areaDevices(body){let ds=[];try{const r=await rpc('att_dev_list',{p_branch:null},true);if(r&&r.ok)ds=(r.devices||[]).filter(d=>!d.revoked_at)}catch(_){return}
  if(!ds.length||!body)return;
@@ -480,7 +480,7 @@ function buildRows(){const r=M.rp,map=new Map(),byEmp=new Map();
  if(r.from===r.to){M.emps.filter(e=>e.active&&(!r.branch||String(e.branch_id)===r.branch)).forEach(e=>{const k=r.from+'|'+e.id;if(!map.has(k))map.set(k,{day:r.from,eid:e.id,name:e.name,bid:e.branch_id,req:+e.req_hours,ps:[],hours:0,pairs:0,open:false})})}
  const sort=id=>(M.branches.find(b=>b.id===id)||{sort:99}).sort;
  M.rows=[...map.values()].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:sort(a.bid)-sort(b.bid)||a.name.localeCompare(b.name,'ar'));
- M.rows.forEach(w=>{{const lk=M.lv&&M.lv.get(w.day+'|'+w.eid);w.leave=lk==='leave';w.absent=lk==='absent'}const ins=w.ps.filter(p=>p.kind==='in'),outs=w.ps.filter(p=>p.kind==='out');w.fin=ins.length?ins[0].at:null;w.lout=outs.length?outs[outs.length-1].at:null;w.diff=w.pairs?w.hours-w.req:null;w.flags=[];{const em0=M.emps.find(x=>x.id===w.eid);w.pending=!w.ps.length&&!w.leave&&!w.absent&&w.day===today()&&!!em0&&notYet(em0)}
+ M.rows.forEach(w=>{{const lk=M.lv&&M.lv.get(w.day+'|'+w.eid);w.leave=lk==='leave';w.absent=lk==='absent'}const ins=w.ps.filter(p=>p.kind==='in'),outs=w.ps.filter(p=>p.kind==='out');w.fin=ins.length?ins[0].at:null;w.lout=outs.length?outs[outs.length-1].at:null;w.diff=w.pairs?w.hours-w.req:null;w.flags=[];{w.pending=!w.ps.length&&!w.leave&&!w.absent&&w.day===today()}
   if(w.open)w.flags.push('ناقص انصراف');
   {const em=M.emps.find(x=>x.id===w.eid);w.late=em&&em.start_time&&w.fin?lateOf(em.start_time,em.grace_min,w.fin):0;}const ob=w.ps.find(p=>p.branch_id!==w.bid);if(ob)w.flags.push('سجّل من فرع '+bName(ob.branch_id))})}
 function drawRep(){const r=M.rp,res=document.getElementById('res');if(!res)return;

@@ -18,7 +18,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=162;
+const APPV=163;
 function fdS(d){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',month:'short'});
@@ -169,7 +169,7 @@ const EN={"الرئيسية":"Home",
 "غياب":"absence",
 "تأخير":"late",
 "مطلوب":"required",
-"قوة الشركة":"Company headcount",
+"قوة الشركة":"Company headcount","قوة الفرع":"Branch strength","قوة المنطقة":"Area headcount","قوة":"Strength",
 "قوة المنطقة":"Area headcount",
 "قوة الفرع":"Branch headcount",
 "إجمالي الموظفين المسجلين":"Total registered employees",
@@ -951,7 +951,7 @@ async function homeView(){
  const lateN=act.filter(e=>{const f=fIn.get(e.id);return f&&e.start_time?lateOf(e.start_time,e.grace_min,f)>0:false}).length;
  const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
  const _hl=ROLE==='area'?'قوة المنطقة':(ROLE==='branch'?'قوة الفرع':'قوة الشركة');
- body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[tot,_hl,'g'],[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn" dir="auto">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
+ body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[tot,_hl,'g sg'],[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn" dir="auto">'+esc(b.name)+'</span><span class="bs"><span>قوة الفرع</span> '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
  body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body);if(ROLE==='area')areaDevices(body);
  if(ROLE==='branch'||(ROLE==='area'&&MGR&&MGR.branch_ids&&MGR.branch_ids.length===1)){(async()=>{try{const _b=await rpc('att_my_branch',{},true);if(_b&&_b.name){const _g0=body.querySelector('.greet-name');if(_g0)_g0.textContent=_b.name;const _g1=body.querySelector('.grole');if(_g1)_g1.textContent='مدير فرع';const _r0=body.querySelector('.grole');if(_r0)_r0.textContent='مدير فرع'}if(!_b||!_b.code)return;const _btn=document.createElement('button');_btn.className='btn';_btn.style.marginBottom='14px';_btn.textContent='فتح شاشة تسجيل الحضور · '+_b.name;_btn.onclick=()=>{K.code=String(_b.code);K.branch=_b.name;kiosk(true)};const _s=[].slice.call(body.querySelectorAll('.sectl')).filter(function(x){return x.textContent.trim()==='الفروع'})[0];if(_s)body.insertBefore(_btn,_s);else{const _g=body.querySelector('.greet');if(_g&&_g.parentNode===body)body.insertBefore(_btn,_g.nextSibling);else body.insertBefore(_btn,body.firstChild)}}catch(_){}})()}
  killSplash()}

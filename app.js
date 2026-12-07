@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=112;
+const APPV=113;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -423,11 +423,11 @@ async function reqBanner(body){let q=[];try{q=await api('/rest/v1/att_leave_requ
   d.innerHTML='<span style="flex:1">طلبات الإجازة</span><span class="pill">مفيش طلبات جديدة</span><span class="chev" style="color:#D9D9D2;font-size:20px;transform:scaleX(-1)">›</span>'}
  body.insertBefore(d,body.querySelector('.grp')||null);d.onclick=()=>reqSheet(q)}
 function reqSheet(q){const fd=d=>new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
- const stx={pending:['بانتظار الموافقة','#3E5C8A'],approved:['اتوافق عليها','#0E7A52'],rejected:['اترفضت','#C6302A']};
+ const stx={pending:['بانتظار الموافقة','#3E5C8A'],approved:['تمت الموافقة','#0E7A52'],rejected:['تم الرفض','#C6302A']};
  let bg;const draw=()=>{const pend=q.map((x,i)=>({x,i})).filter(o=>o.x.status==='pending'),hist=q.filter(x=>x.status!=='pending');
   const prow=o=>{const x=o.x,i=o.i;const e=M.all.find(z=>z.id===x.employee_id)||{name:'موظف',branch_id:0};return '<div class="etile" style="cursor:default"><span class="av">'+esc(initial(e.name))+'</span><span class="enm">'+esc(e.name)+'</span><span class="ecd">'+esc(bName(e.branch_id))+'</span><span class="ecd">'+fd(x.day)+'</span>'+(x.br_ok||x.ar_ok?'<span class="ecd">'+(x.br_ok?'مدير الفروع ✓':'')+(x.ar_ok?' مدير المنطقة ✓':'')+'</span>':'')+(RO()?'':'<span style="display:flex;gap:6px"><button class="btn sm" data-ok="'+i+'" style="background:#0E7A52;width:auto;font-size:12px;padding:6px 10px">موافقة</button><button class="btn sm rd" data-no="'+i+'" style="width:auto;font-size:12px;padding:6px 10px">رفض</button></span>')+'</div>'};
   const hrow=x=>{const e=M.all.find(z=>z.id===x.employee_id)||{name:'موظف',branch_id:0};const st=stx[x.status]||[x.status,'#7A7C72'];return '<div class="etile" style="cursor:default"><span class="av">'+esc(initial(e.name))+'</span><span class="enm">'+esc(e.name)+'</span><span class="ecd">'+esc(bName(e.branch_id))+'</span><span class="ecd">'+fd(x.day)+'</span><span class="pill" style="color:'+st[1]+';font-size:11px;padding:2px 8px">'+st[0]+'</span></div>'};
-  bg.querySelector('.sheet').innerHTML='<h3>طلبات الإجازة</h3><div class="sub">'+(RO()?'عرض فقط':'وافق أو ارفض كل طلب')+'</div>'+(pend.length?'<div class="egrid">'+pend.map(prow).join('')+'</div>':'<div class="empty" style="padding:18px">مفيش طلبات جديدة</div>')+(hist.length?'<div class="sectl">الطلبات السابقة</div><div class="egrid">'+hist.map(hrow).join('')+'</div>':'')+'<div class="err" id="er"></div><button class="btn gh" id="rc" style="margin-top:8px">إغلاق</button>';
+  bg.querySelector('.sheet').innerHTML='<h3>طلبات الإجازة</h3><div class="sub">'+(RO()?'عرض فقط':'وافق أو ارفض كل طلب')+'</div>'+(pend.length?'<div class="egrid">'+pend.map(prow).join('')+'</div>':'<div class="empty" style="padding:8px 6px 14px;font-size:14px;line-height:1.6">مفيش طلبات جديدة</div>')+(hist.length?'<div class="sectl">الطلبات السابقة</div><div class="egrid">'+hist.map(hrow).join('')+'</div>':'')+'<div class="err" id="er"></div><button class="btn gh" id="rc" style="margin-top:8px">إغلاق</button>';
   bg.querySelector('#rc').onclick=()=>{bg.close();homeView()};
   const act=async(i,ok)=>{const x=q[i];try{const r=await rpc('att_decide_leave',{p_id:x.id,p_ok:ok},true);
     if(!r||!r.ok){bg.querySelector('#er').textContent=r&&r.err==='scope'?'الطلب ده مش من فروعك':r&&r.err==='role'?'حسابك مش مصرح له بالموافقة':'تعذر الحفظ';return}
@@ -796,7 +796,7 @@ async function camOverlay(title){const d=document.createElement('div');d.classNa
  try{stream=await openCam();v.srcObject=stream;await v.play().catch(()=>{});await new Promise(r=>{if(v.videoWidth)r();else v.onloadedmetadata=r;setTimeout(r,2500)})}catch(e){o.stop();throw e}
  return o}
 async function leaveReq(id){const e=K.emps.find(x=>x.id===id);if(!e)return;
- const stt={pending:['بانتظار الموافقة','#3E5C8A'],approved:['اتوافق عليها','#0E7A52'],rejected:['اترفضت','#C6302A']};
+ const stt={pending:['بانتظار الموافقة','#3E5C8A'],approved:['تمت الموافقة','#0E7A52'],rejected:['تم الرفض','#C6302A']};
  const fd=d=>new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
  const bg=sheet('<h3>طلب إجازة</h3><div class="sub">'+esc(e.name)+'</div><label>يوم الإجازة</label><input type="date" id="ld" min="'+today()+'" max="'+addDays(today(),60)+'" value="'+addDays(today(),1)+'"><div class="err" id="er"></div><button class="btn" id="ls" style="background:#0E7A52">إرسال الطلب</button><div id="lh"></div><button class="btn gh" id="lc" style="margin-top:8px">إغلاق</button>');
  bg.querySelector('#lc').onclick=bg.close;

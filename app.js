@@ -15,7 +15,8 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=121;
+const APPV=122;
+function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -408,7 +409,7 @@ async function homeView(){
  const lateN=act.filter(e=>{const f=fIn.get(e.id);return f&&e.start_time?lateOf(e.start_time,e.grace_min,f)>0:false}).length;
  const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
  body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
- body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});if(ROLE==='branches'||ROLE==='area')reqBanner(body);if(ROLE==='area')areaDevices(body)}
+ body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body);if(ROLE==='area')areaDevices(body);killSplash()}
 async function areaDevices(body){return;let ds=[];try{const r=await rpc('att_dev_list',{p_branch:null},true);if(r&&r.ok)ds=(r.devices||[]).filter(d=>!d.revoked_at)}catch(_){return}
  if(!ds.length||!body)return;
  const w=document.createElement('div');w.innerHTML='<div class="sectl">تليفونات فروعك المربوطة</div><div class="grp" style="padding:10px 12px">'+ds.map(d=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-size:14px">'+esc(bName(d.branch_id))+' · '+esc(d.label||'تليفون')+'<span style="display:block;font-size:12px;color:var(--mut)">آخر استخدام '+tm(d.last_seen)+'</span></span><button class="btn sm gh" data-dv="'+d.token+'">فك الربط</button></div>').join('')+'</div>';
@@ -542,8 +543,8 @@ async function sumView(){
  const th=list.reduce((x,a)=>x+a.h,0),tr=list.reduce((x,a)=>x+a.req,0),act=list.filter(a=>a.n).length;
  const tlm=list.reduce((x,a)=>x+a.lm,0),tln=list.reduce((x,a)=>x+a.ln,0);
  const scope=s.emp?'الموظف المحدد':s.branch?'فرع '+bName(+s.branch):'كل الموظفين';
- let h=ST([[hm(tr),'التارجت الشهري (ساعات)','b'],[hm(th),'الحضور الفعلي (ساعات)','g'],[(tr?hm(Math.abs(th-tr)):'—'),(tr?(th>=tr?'زيادة عن التارجت':'عجز عن التارجت'):'الفرق'),(th>=tr?'g':'r')],[list.length,'عدد الموظفين','b']])+(CAM()?'':'<div class="row" style="margin-bottom:8px"><button class="btn sm gh" id="xa">تصدير Excel</button><button class="btn sm gh" id="mr">تقرير شهري</button></div>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف</div>';
- h+=list.length?'<div class="egrid">'+list.map(a=>'<button class="etile" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="enm">'+esc(a.e.name)+'</span><span class="ecd">'+esc(bName(a.e.branch_id))+'</span><span class="pill '+(a.days?'in':'')+'" style="font-size:13px"><bdi>'+(a.days?hm(a.h):'—')+'</bdi><i>ساعات</i></span><span class="ecd">التارجت '+hm(a.req)+(a.days?' · '+(a.h>=a.req?'زيادة ':'عجز ')+hm(Math.abs(a.h-a.req)):'')+'</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
+ let h=ST([[hmW(tr),'التارجت الشهري','b'],[hmW(th),'الحضور الفعلي','g'],[(tr?hmW(Math.abs(th-tr)):'—'),(tr?(th>=tr?'زيادة عن التارجت':'عجز عن التارجت'):'الفرق'),(th>=tr?'g':'r')],[list.length,'عدد الموظفين','b']])+(CAM()?'':'<div class="row" style="margin-bottom:8px"><button class="btn sm gh" id="xa">تصدير Excel</button><button class="btn sm gh" id="mr">تقرير شهري</button></div>')+'<div class="hint" style="text-align:center">ملف واحد فيه ملخص + شيت لكل موظف · <bdi>'+s.from+'</bdi> إلى <bdi>'+s.to+'</bdi></div><div class="sectl">ساعات كل موظف</div>';
+ h+=list.length?'<div class="egrid">'+list.map(a=>'<button class="etile" data-e="'+a.e.id+'">'+avHtml(a.e,'av')+'<span class="enm">'+esc(a.e.name)+'</span><span class="ecd">'+esc(bName(a.e.branch_id))+'</span><span class="pill '+(a.days?'in':'')+'" style="font-size:13px"><bdi>'+(a.days?hmW(a.h):'—')+'</bdi></span><span class="ecd">التارجت '+hm(a.req)+(a.days?' · '+(a.h>=a.req?'زيادة ':'عجز ')+hm(Math.abs(a.h-a.req)):'')+'</span></button>').join('')+'</div>':'<div class="empty">لا توجد بيانات</div>';
  const R=document.getElementById('sres');R.innerHTML=h;
  const syncS=()=>{const ft=dateErr(document.getElementById('derr'),document.getElementById('df'),document.getElementById('dt'));if(!ft)return false;if(ft[0]!==s.from||ft[1]!==s.to){toast('التاريخ اتغير، بحدّث البيانات الأول');re();return false}return true};
  const dl=(eid,nm)=>{if(!syncS())return;const rs=rows.filter(w=>!eid||w.eid===eid);if(!rs.length){toast('لا توجد تسجيلات في هذه الفترة');return}exportXlsx(rs,s,nm?'attendance-'+nm.replace(/\s+/g,'_'):'attendance-all')};
@@ -846,7 +847,7 @@ window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(_){}}).catch(()=>{});
 try{if(AUTH){LS.del('att_code');LS.del('att_branch');LS.del('att_phb');K.code=null;K.branch=null}}catch(_){}
 try{M.tab='home'}catch(_){}
-splash();setTimeout(killSplash,800);const t0=Date.now();linkFromUrl().then(route,route).then(()=>setTimeout(killSplash,0),()=>setTimeout(killSplash,0));loadPend();
+splash();const t0=Date.now();linkFromUrl().then(route,route).then(()=>setTimeout(killSplash,700),()=>setTimeout(killSplash,700));loadPend();setTimeout(killSplash,3500);
 })();
 
 /* theme */

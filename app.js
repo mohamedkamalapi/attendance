@@ -18,7 +18,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=159;
+const APPV=160;
 function fdS(d){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',month:'short'});
@@ -267,12 +267,12 @@ async function submitPunch(o){
  return{ok:true,pending:true,kind:o.kind,name:o.name,at:it.at}}
 if(!window.__attSync){window.__attSync=1;window.addEventListener('online',()=>{updPend();flushOut()});window.addEventListener('offline',updPend);document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushOut()});setInterval(()=>{if(PEND.length)flushOut()},20000);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 async function kiosk(fromMgr){
- if(AUTH&&!fromMgr){return manager()}
+ if(AUTH&&!fromMgr&&ROLE&&ROLE!=='branch'){return manager()}
  if(clockT){clearInterval(clockT);clockT=null}
  if(!K.code){return linkScreen()}
  const pc=LS.get('att_phb');if(pc&&pc.code===K.code)K.phb=pc.m;
  $app.innerHTML='<div class="top">'+(AUTH?'<button id="mkb" class="bk" aria-label="رجوع">›</button>':(K.tab&&K.tab!=='in'?'<button id="bk" class="bk" aria-label="رجوع">›</button>':''))+'<div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="bn">'+esc(K.branch||'')+'</h1></div></div></div><div class="wrap" id="kw">'+(K.tab==='rep'?'<div id="list"><div class="empty">جاري التحميل…</div></div></div>'+KTABS()+'<div hidden>':'')+'<div class="clock"><div><span id="dt"></span><div style="font-size:13px;opacity:.8;margin-top:2px">'+esc(K.tab==='out'?'اختار اسمك علشان تسجل انصرافك':'اختار اسمك علشان تسجل')+'</div></div><b id="clk"></b></div><div class="kq"><input id="kq" type="search" autocomplete="off" placeholder="اكتب رقم الموظف أو الاسم" value="'+esc(K.q||'')+'"></div><div id="list"><div class="empty">جاري التحميل…</div></div><div class="mlink"><a href="#/m">دخول المدير</a></div><div id="unlw"></div></div>'+(K.tab==='rep'?'</div>':KTABS());
- const _mkb=document.getElementById('mkb');if(_mkb)_mkb.onclick=function(){const _s=document.querySelector('.sheet-bg');if(_s&&_s.close){_s.close();return}manager()};
+ const _mkb=document.getElementById('mkb');if(_mkb)_mkb.onclick=function(){const _s=document.querySelector('.sheet-bg');if(_s&&_s.close){_s.close();return}try{window.__mgrView=1}catch(_){}manager()};
  const tick=()=>{const c=document.getElementById('clk');if(!c){clearInterval(clockT);return}const tt=tm(new Date().toISOString()).split(' ');c.innerHTML=tt[0]+' <i style="font-size:16px;font-style:normal;opacity:.85">'+(tt[1]||'')+'</i>';document.getElementById('dt').textContent=fDW.format(new Date())};
  tick();clockT=setInterval(tick,15000);kioskMsg();setInterval(kioskMsg,20000);
  {const kq=document.getElementById('kq');if(kq){kq.oninput=()=>{K.q=kq.value;drawList()}}}kBind();
@@ -383,7 +383,9 @@ function linkScreen(msg,ok){
   if(v.length!==8){er.textContent='الكود لازم يكون ٨ أرقام';return}
   try{const r=await rpc('att_open',{p_code:v});if(!r){er.textContent='الكود غير صحيح';return}K.code=v;K.tab='home';K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);await devBind();kiosk()}catch(_){er.textContent='لا يوجد اتصال بالإنترنت'}};
  document.getElementById('go').onclick=go;document.getElementById('cd').onkeydown=e=>{if(e.key==='Enter')go()}}
-function kioskExit(){AUTH=null;try{LS.del('att_auth')}catch(_){}M.tab='home';K.tab='in';K.q='';try{history.replaceState(null,'',location.pathname+'#/')}catch(_){}kiosk()}
+async function kioskAuth(){try{const b=await rpc('att_my_branch',{},true);if(b&&b.code){K.code=b.code;K.branch=b.name;K.tab='home';K.q='';try{LS.set('att_code',b.code);LS.set('att_branch',b.name)}catch(_){}return kiosk()}}catch(_){}
+ return mLogin('تعذر تحميل بيانات الفرع، حاول مرة أخرى')}
+function kioskExit(){AUTH=null;try{LS.del('att_auth')}catch(_){}try{devClear()}catch(_){}M.tab='home';K.tab='in';K.q='';K.code=null;K.branch=null;try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}mLogin()}
 async function kioskUnlink(){if(!AUTH||!AUTH.email)return;let role=null;
  try{const rows=await api('/rest/v1/att_managers?select=role&email=eq.'+encodeURIComponent(AUTH.email),{auth:true});role=rows&&rows[0]&&rows[0].role}catch(_){return}
  if(role!=='owner'&&role!=='branches')return;const w=document.getElementById('unlw');if(!w||document.getElementById('unl'))return;
@@ -416,13 +418,13 @@ let ROLE=null,MGR=null;const RO=()=>ROLE==='accounts'||ROLE==='cameras';const CA
 async function manager(){
  if(clockT){clearInterval(clockT);clockT=null}
  if(!AUTH){return mLogin()}
- try{await ensureTok();MGR=await rpc('att_my_mgr',{},true);ROLE=MGR&&MGR.role;if(typeof ROLE!=='string')ROLE=null;const ok=!!ROLE;if(!ok){return mLogin('هذا الحساب غير مصرح له بدخول المدير',true)}}
+ try{await ensureTok();MGR=await rpc('att_my_mgr',{},true);ROLE=MGR&&MGR.role;if(typeof ROLE!=='string')ROLE=null;const ok=!!ROLE;if(!ok){return mLogin('هذا الحساب غير مصرح له بدخول المدير',true)}if(ROLE==='branch'&&!window.__mgrView){return kioskAuth()}}
  catch(e){if(e.status===401||e.status===400){AUTH=null;LS.del('att_auth');return mLogin()}$app.innerHTML='<div class="wrap"><div class="empty">لا يوجد اتصال بالإنترنت<br><br><button class="btn sm" onclick="location.reload()">إعادة المحاولة</button></div></div>';return}
  if(!M.rp.from){M.rp.from=M.rp.to=today()}
  await loadBase();mShell();pruneOld()}
 function mLogin(msg,bad){
  if(bad){AUTH=null;LS.del('att_auth')}
- $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/">دخول تليفون الفرع</a></div></div>';
+ $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button></div>';
  const go=async()=>{const er=document.getElementById('er');er.textContent='';const b=document.getElementById('go');b.disabled=true;
   try{const j=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value}});saveAuth(j);manager()}
   catch(e){er.textContent=e.status===400?'البريد أو كلمة المرور غير صحيحة':'تعذر الدخول، تأكد من الاتصال';b.disabled=false}};
@@ -1054,7 +1056,7 @@ function splash(){let d=document.getElementById('ps');
  if(!d){d=document.createElement('div');d.className='splash';d.id='ps';d.innerHTML='<div class="sp-card"><img src="logo.jpg" alt=""></div><div class="sp-name">'+CO+'</div><div class="sp-sub">'+NAME+'</div><div class="sp-bar"><i></i></div>';document.body.appendChild(d)}
  setTimeout(killSplash,400)}
 function killSplash(){const d=document.getElementById('ps');if(!d||d.classList.contains('out'))return;try{document.documentElement.style.background=''}catch(_){}d.classList.add('out');setTimeout(()=>{if(d.parentNode)d.remove()},520)}
-function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}const _h=location.hash||'';if(_h.indexOf('#/m')===0)return mLogin();if(K.code)return kiosk();return linkScreen()}
+function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}const _h=location.hash||'';if(_h.indexOf('#/m')===0)return mLogin();return mLogin()}
 window.addEventListener('hashchange',route);
 window.addEventListener('popstate',function(){if(_skipPop>0){_skipPop--;return}const _ss=document.querySelectorAll('.sheet-bg');const _s=_ss.length?_ss[_ss.length-1]:null;if(_s&&_s.close){_s.close(true);return}if(NAV.length){const t=NAV.pop();M.tab=t||'home';mShell()}});
 watchLang();

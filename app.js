@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=111;
+const APPV=112;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -297,7 +297,7 @@ function setView(){const body=document.getElementById('body');body.className='wi
  if(bellAllowed()){const ns=document.createElement('div');ns.className='grp';ns.innerHTML=bellSwitch();body.insertBefore(ns,body.firstChild);bellBind(ns)}
  document.getElementById('s1').onclick=doInstall;
  body.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{localStorage.setItem('att_theme',JSON.stringify(b.dataset.th));applyTheme();setView()});
- document.getElementById('s3').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;MGR=null;ROLE=null;LS.del('att_auth');M.tab='home';if(LS.get('att_code')){if(location.hash!=='#/')location.hash='#/';else route()}else manager()}}}
+ document.getElementById('s3').onclick=async()=>{if(await confirmBox('متأكد إنك عايز تخرج؟','خروج')){AUTH=null;MGR=null;ROLE=null;LS.del('att_auth');M.tab='home';if(LS.get('att_code')){if(location.hash!=='#/')location.hash='#/';else route()}else manager()}}}
 
 /* ---- cameras: day close ---- */
 let CLS={br:null,day:null,data:null};
@@ -394,7 +394,7 @@ async function kioskMsg(){if(!K.code)return;
 const GREET={owner:'مرحبا دكتور علي ذكاء',cameras:'مرحبا إدارة الكاميرات',branches:'مرحبا مدير الفروع',area:'مرحبا مدير المناطق',accounts:'مرحبا المحاسب'};
 const MNAME={'daiemdaawa+branches@gmail.com':'أستاذ محمد كمال','daiemdaawa+area@gmail.com':'أستاذ تامر','daiemdaawa+omar@gmail.com':'أستاذ عمر','daiemdaawa+khaled@gmail.com':'أستاذ خالد'};
 const mname=e=>MNAME[String(e||'').toLowerCase()]||'';
-const greetHTML=()=>{const nm=mname(AUTH&&AUTH.email);const g=nm?('مرحبا '+nm):GREET[ROLE];if(!g)return '';const r=ROLE==='owner'?'<span class="grole">رئيس مجلس الإدارة</span>':(nm?'<span class="grole">'+esc(RN[ROLE]||'')+'</span>':'');return '<div class="greet">'+r+'<div class="greet-t">'+esc(g)+'</div></div>'};
+const greetHTML=()=>{const nm=mname(AUTH&&AUTH.email);const g=nm?('مرحبا '+nm):GREET[ROLE];if(!g)return '';const r=ROLE==='owner'?'<span class="grole own">رئيس مجلس الإدارة</span>':(nm?'<span class="grole">'+esc(RN[ROLE]||'')+'</span>':'');return '<div class="greet">'+r+'<div class="greet-t">'+esc(g)+'</div></div>'};
 async function homeView(){
  const body=document.getElementById('body');body.className='';body.innerHTML='<div class="empty">جاري التحميل…</div>';
  let p;try{p=await rpc('att_report',{p_from:today(),p_to:today(),p_branch:null},true)||[]}catch(_){body.innerHTML='<div class="empty">تعذر تحميل البيانات</div>';return}

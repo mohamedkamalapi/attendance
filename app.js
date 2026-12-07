@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=146;
+const APPV=147;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -405,7 +405,11 @@ async function kioskMsg(){if(!K.code)return;
 const GREET={owner:'مرحبا دكتور علي ذكاء',cameras:'مرحبا إدارة الكاميرات',branches:'مرحبا مدير الفروع',area:'مرحبا مدير المناطق',branch:'مرحبا مدير الفرع',accounts:'مرحبا المحاسب'};
 const MNAME={'daiemdaawa+branches@gmail.com':'أستاذ محمد كمال','daiemdaawa+area@gmail.com':'أستاذ تامر','daiemdaawa+omar@gmail.com':'أستاذ عمر','daiemdaawa+khaled@gmail.com':'أستاذ خالد'};
 const mname=e=>MNAME[String(e||'').toLowerCase()]||'';
-const greetHTML=()=>{const nm=mname(AUTH&&AUTH.email);const g=nm?('مرحبا '+nm):GREET[ROLE];if(!g)return '';const r=ROLE==='owner'?'<span class="grole own">رئيس مجلس الإدارة</span>':(nm?'<span class="grole">'+esc(RN[ROLE]||'')+'</span>':'');return '<div class="greet">'+r+'<div class="greet-t">'+esc(g)+'</div></div>'};
+const greetHTML=()=>{const nm=mname(AUTH&&AUTH.email);if(!nm&&!GREET[ROLE])return '';
+ const role=ROLE==='owner'?'رئيس مجلس الإدارة':(RN[ROLE]||'');
+ const name=nm||String(GREET[ROLE]).replace('مرحبا ','');
+ const face='<div class="gwave" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><circle cx="24" cy="24" r="22" fill="rgba(255,255,255,.13)"/><circle cx="17.5" cy="20" r="2.5" fill="#fff"/><circle cx="30.5" cy="20" r="2.5" fill="#fff"/><path class="gsmile" d="M15.5 27.5c2.4 3.9 5.2 5.9 8.5 5.9s6.1-2 8.5-5.9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></div>';
+ return '<div class="greet">'+face+'<div class="greet-body">'+(role?'<span class="grole">'+esc(role)+'</span>':'')+'<div class="greet-hi">مرحبا</div><div class="greet-name">'+esc(name)+'</div></div></div>'};
 async function homeView(){
  const body=document.getElementById('body');body.className='';body.innerHTML='<div class="empty">جاري التحميل…</div>';
  let p;try{p=await rpc('att_report',{p_from:today(),p_to:today(),p_branch:null},true)||[]}catch(_){body.innerHTML='<div class="empty">تعذر تحميل البيانات</div>';return}
@@ -419,7 +423,7 @@ async function homeView(){
  const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
  body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
  body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body);if(ROLE==='area')areaDevices(body);
- if(ROLE==='branch'||(ROLE==='area'&&MGR&&MGR.branch_ids&&MGR.branch_ids.length===1)){(async()=>{try{const _b=await rpc('att_my_branch',{},true);if(_b&&_b.name){const _g0=body.querySelector('.greet-t');if(_g0)_g0.textContent='مرحبا مدير فرع '+_b.name;const _r0=body.querySelector('.grole');if(_r0)_r0.textContent='مدير فرع'}if(!_b||!_b.code)return;const _btn=document.createElement('button');_btn.className='btn';_btn.style.marginBottom='14px';_btn.textContent='فتح شاشة تسجيل الحضور · '+_b.name;_btn.onclick=()=>{K.code=String(_b.code);K.branch=_b.name;kiosk(true)};const _s=[].slice.call(body.querySelectorAll('.sectl')).filter(function(x){return x.textContent.trim()==='الفروع'})[0];if(_s)body.insertBefore(_btn,_s);else{const _g=body.querySelector('.greet');if(_g&&_g.parentNode===body)body.insertBefore(_btn,_g.nextSibling);else body.insertBefore(_btn,body.firstChild)}}catch(_){}})()}
+ if(ROLE==='branch'||(ROLE==='area'&&MGR&&MGR.branch_ids&&MGR.branch_ids.length===1)){(async()=>{try{const _b=await rpc('att_my_branch',{},true);if(_b&&_b.name){const _g0=body.querySelector('.greet-name');if(_g0)_g0.textContent=_b.name;const _g1=body.querySelector('.grole');if(_g1)_g1.textContent='مدير فرع';const _r0=body.querySelector('.grole');if(_r0)_r0.textContent='مدير فرع'}if(!_b||!_b.code)return;const _btn=document.createElement('button');_btn.className='btn';_btn.style.marginBottom='14px';_btn.textContent='فتح شاشة تسجيل الحضور · '+_b.name;_btn.onclick=()=>{K.code=String(_b.code);K.branch=_b.name;kiosk(true)};const _s=[].slice.call(body.querySelectorAll('.sectl')).filter(function(x){return x.textContent.trim()==='الفروع'})[0];if(_s)body.insertBefore(_btn,_s);else{const _g=body.querySelector('.greet');if(_g&&_g.parentNode===body)body.insertBefore(_btn,_g.nextSibling);else body.insertBefore(_btn,body.firstChild)}}catch(_){}})()}
  killSplash()}
 async function areaDevices(body){return;let ds=[];try{const r=await rpc('att_dev_list',{p_branch:null},true);if(r&&r.ok)ds=(r.devices||[]).filter(d=>!d.revoked_at)}catch(_){return}
  if(!ds.length||!body)return;

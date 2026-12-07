@@ -18,7 +18,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=161;
+const APPV=162;
 function fdS(d){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',month:'short'});
@@ -153,6 +153,22 @@ const EN={"الرئيسية":"Home",
 "ميعاد الحضور":"Check-in time",
 "حضور الآن":"Check in",
 "انصراف الآن":"Check out",
+"سيلز":"Sales",
+"سيلز أول":"Senior sales",
+"سيلز تاني":"Junior sales",
+"محاسب":"Accountant",
+"كاشير":"Cashier",
+"مدير فرع":"Branch manager",
+"حضر":"Present",
+"يوم":"days",
+"ساعة":"hours",
+"دقيقة":"minutes",
+"من":"of",
+"إلى":"to",
+"إجازة":"leave",
+"غياب":"absence",
+"تأخير":"late",
+"مطلوب":"required",
 "قوة الشركة":"Company headcount",
 "قوة المنطقة":"Area headcount",
 "قوة الفرع":"Branch headcount",
@@ -520,7 +536,7 @@ const EN={"الرئيسية":"Home",
 "عرض فقط":"View only",
 "مرحبا":"Welcome"};
 function applyLang(){try{document.documentElement.lang=(LANG==='en'?'en':'ar');document.documentElement.dir=(LANG==='en'?'ltr':'rtl');if(LANG==='en')document.documentElement.classList.add('en')}catch(_){}}
-function trText(t){if(LANG!=='en'||!t)return t;const k=String(t).trim();if(!k)return t;const v=EN[k];if(v)return String(t).replace(k,v);let out=String(t);for(const kk in EN){if(kk.length>=4&&out.indexOf(kk)>-1)out=out.split(kk).join(EN[kk])}return out}
+function trText(t){if(LANG!=='en'||!t)return t;const k=String(t).trim();if(!k)return t;const v=EN[k];if(v)return String(t).replace(k,v);let out=String(t).split(/(\s+)/).map(function(x){const w=x.trim();if(!w)return x;const e=EN[w];if(e)return x.replace(w,e);return x}).join('');for(const kk in EN){if(kk.length>=4&&out.indexOf(kk)>-1)out=out.split(kk).join(EN[kk])}return out}
 function translateDOM(root){if(LANG!=='en'||!root)return;try{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);const ns=[];while(w.nextNode())ns.push(w.currentNode);for(let i=0;i<ns.length;i++){const n=ns[i];const p=n.parentNode;if(!p)continue;const tag=p.nodeName;if(tag==='SCRIPT'||tag==='STYLE')continue;const v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(el){['placeholder','title','aria-label'].forEach(function(a){const v=el.getAttribute(a);if(v){const nv=trText(v);if(nv!==v)el.setAttribute(a,nv)}})})}catch(_){}}
 function watchLang(){if(LANG!=='en')return;try{const mo=new MutationObserver(function(){translateDOM(document.body)});mo.observe(document.body,{childList:true,subtree:true});translateDOM(document.body)}catch(_){}}
 applyLang();
@@ -935,9 +951,7 @@ async function homeView(){
  const lateN=act.filter(e=>{const f=fIn.get(e.id);return f&&e.start_time?lateOf(e.start_time,e.grace_min,f)>0:false}).length;
  const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
  const _hl=ROLE==='area'?'قوة المنطقة':(ROLE==='branch'?'قوة الفرع':'قوة الشركة');
- const _hs=ROLE==='area'?'إجمالي موظفي فروع منطقتك':(ROLE==='branch'?'إجمالي موظفي فرعك':'إجمالي الموظفين المسجلين');
- const _hc='<div class="hcard"><span class="hnum">'+tot+'</span><span class="hbody"><span class="hlbl">'+esc(_hl)+'</span><span class="hsub">'+esc(_hs)+'</span></span></div>';
- body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+_hc+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
+ body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[tot,_hl,'g'],[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn" dir="auto">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
  body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body);if(ROLE==='area')areaDevices(body);
  if(ROLE==='branch'||(ROLE==='area'&&MGR&&MGR.branch_ids&&MGR.branch_ids.length===1)){(async()=>{try{const _b=await rpc('att_my_branch',{},true);if(_b&&_b.name){const _g0=body.querySelector('.greet-name');if(_g0)_g0.textContent=_b.name;const _g1=body.querySelector('.grole');if(_g1)_g1.textContent='مدير فرع';const _r0=body.querySelector('.grole');if(_r0)_r0.textContent='مدير فرع'}if(!_b||!_b.code)return;const _btn=document.createElement('button');_btn.className='btn';_btn.style.marginBottom='14px';_btn.textContent='فتح شاشة تسجيل الحضور · '+_b.name;_btn.onclick=()=>{K.code=String(_b.code);K.branch=_b.name;kiosk(true)};const _s=[].slice.call(body.querySelectorAll('.sectl')).filter(function(x){return x.textContent.trim()==='الفروع'})[0];if(_s)body.insertBefore(_btn,_s);else{const _g=body.querySelector('.greet');if(_g&&_g.parentNode===body)body.insertBefore(_btn,_g.nextSibling);else body.insertBefore(_btn,body.firstChild)}}catch(_){}})()}
  killSplash()}

@@ -1,6 +1,6 @@
-const CACHE='att-shell-v1-140',CDN='att-cdn-v1';
-const SHELL=['./','./index.html','./app.js?v=140','./config.js?v=29','./manifest.webmanifest?v=140','./logo.jpg','./logo.png','./logo.jpg','./mark.png','./icon-v14-192.png','./icon-v14-512.png','./icon-v14-maskable.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()))});
+const CACHE='att-shell-v1-141',CDN='att-cdn-v1';
+const SHELL=['./','./index.html','./app.js?v=141','./config.js?v=29','./manifest.webmanifest?v=141','./logo.jpg','./logo.png','./logo.jpg','./mark.png','./icon-v14-192.png','./icon-v14-512.png','./icon-v14-maskable.png'];
+self.addEventListener('install',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>caches.open(CACHE)).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==CDN).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const rq=e.request;if(rq.method!=='GET')return;const u=new URL(rq.url);
  if(u.origin===location.origin){

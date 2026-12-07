@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=98;
+const APPV=99;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -64,6 +64,20 @@ function addInstallBanner(){if(isStandalone()||LS.get('att_inst_x')||document.ge
  const d=document.createElement('div');d.id='ib';d.className='info';d.style.cssText='padding:12px 14px;display:flex;gap:12px;align-items:center;margin-bottom:12px';
  d.innerHTML='<img src="icon-v14-192.png" style="width:44px;height:44px;border-radius:11px;flex:none"><div style="flex:1;font-size:14px;line-height:1.5"><b>ثبّت التطبيق على التليفون</b></div><button class="btn sm" id="ibb">تثبيت</button><button class="ico" id="ibx" aria-label="إغلاق" style="font-size:13px">✕</button>';
  w.insertBefore(d,w.firstChild);d.querySelector('#ibb').onclick=doInstall;d.querySelector('#ibx').onclick=()=>{LS.set('att_inst_x',1);d.remove()}}
+/* ---- branch device binding (v99) ---- */
+const newDevTok=()=>{try{return crypto.randomUUID()}catch(_){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}};
+const devLabel=()=>{const ua=navigator.userAgent||'';const p=ua.match(/Android|iPhone|iPad|Windows|Macintosh|Linux/);const b=ua.match(/(Edg|OPR|Chrome|Firefox|Safari)\//);return((p?p[0]:'جهاز')+(b?' · '+b[1]:'')).slice(0,80)};
+function devClear(){LS.del('att_code');LS.del('att_branch');LS.del('att_oc');LS.del('att_dev');K.code=null;K.branch=null}
+async function devBind(){if(!K.code)return;const t=newDevTok();try{const r=await rpc('att_dev_bind',{p_code:K.code,p_token:t,p_label:devLabel()});if(r&&r.ok)LS.set('att_dev',{code:K.code,token:t})}catch(_){}}
+let _devAt=0;
+async function devCheck(){if(!K.code)return true;const d=LS.get('att_dev');
+ if(!d||d.code!==K.code){await devBind();_devAt=Date.now();return true}
+ if(Date.now()-_devAt<60000)return true;_devAt=Date.now();
+ try{const r=await rpc('att_dev_check',{p_code:K.code,p_token:d.token});
+  if(r&&r.ok)return true;
+  if(r&&r.err==='revoked'){devClear();return false}
+  if(r&&r.err==='unknown'){await devBind();return true}
+  return true}catch(_){return true}}
 /* ======================= KIOSK ======================= */
 let K={tab:'home',code:LS.get('att_code'),branch:LS.get('att_branch'),emps:[],base:[],q:'',busy:false,off:+LS.get('att_off')||0};
 let clockT=null;
@@ -122,6 +136,7 @@ async function kiosk(){
  await loadEmps();loadKioskPhotos();
 }
 async function loadEmps(){
+ if(!(await devCheck())){toast('التليفون اتفك ربطه من الإدارة');return linkScreen('التليفون ده اتفك ربطه من الإدارة. اكتب كود الفرع من جديد علشان تربطه تاني.')}
  const c=LS.get('att_oc');
  if(c&&c.code===K.code&&c.r&&!K.cshown){K.cshown=1;const stale=c.day!==cairoDay(new Date());K.base=(c.r.employees||[]).map(e=>stale?Object.assign({},e,{last_kind:null,last_at:null}):e);K.branch=c.r.branch.name;const bn=document.getElementById('bn');if(bn)bn.textContent=K.branch;applyPend();drawList();updPend()}
  try{const r=await rpc('att_open',{p_code:K.code});
@@ -216,15 +231,15 @@ function mySheet(e){
   bg.querySelector('#cl').onclick=bg.close;bg.querySelector('#lq').onclick=()=>{bg.close();leaveReq(e.id)};
   const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
  draw()}
-async function linkFromUrl(){const m=location.search.match(/[?&]c=([0-9٠-٩]{8})/);if(!m)return;const v=m[1].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}if(v===K.code)return;try{const r=await rpc('att_open',{p_code:v});if(!r)return;LS.del('att_oc');K.code=v;K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch)}catch(_){}}
-function linkScreen(){
- $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>'+NAME+'</p></div><div class="info"><h4>ربط تليفون الفرع</h4><p class="hint" style="margin:4px 0 10px">اكتب كود الفرع (٨ أرقام). المدير هيعطيك الكود، وبتكتبه مرة واحدة بس على التليفون ده، وبعدها التليفون يفتح على أسماء موظفين فرعك على طول.</p></div><label>كود الفرع</label><input id="cd" inputmode="numeric" autocomplete="off" placeholder="٨ أرقام" style="text-align:center;font-size:24px;letter-spacing:4px"><div class="err" id="er"></div><div style="height:6px"></div><button class="btn" id="go">ربط التليفون بالفرع</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/m">دخول المدير</a></div></div>';
+async function linkFromUrl(){const m=location.search.match(/[?&]c=([0-9٠-٩]{8})/);if(!m)return;const v=m[1].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}if(v===K.code)return;try{const r=await rpc('att_open',{p_code:v});if(!r)return;LS.del('att_oc');K.code=v;K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);await devBind()}catch(_){}}
+function linkScreen(msg){
+ $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>'+NAME+'</p></div><div class="info"><h4>ربط تليفون الفرع</h4><p class="hint" style="margin:4px 0 10px">اكتب كود الفرع (٨ أرقام). المدير هيعطيك الكود، وبتكتبه مرة واحدة بس على التليفون ده، وبعدها التليفون يفتح على أسماء موظفين فرعك على طول.</p></div>'+(msg?'<div class="hint" style="color:#C6302A;font-weight:600;margin-bottom:10px">'+esc(msg)+'</div>':'')+'<label>كود الفرع</label><input id="cd" inputmode="numeric" autocomplete="off" placeholder="٨ أرقام" style="text-align:center;font-size:24px;letter-spacing:4px"><div class="err" id="er"></div><div style="height:6px"></div><button class="btn" id="go">ربط التليفون بالفرع</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/m">دخول المدير</a></div></div>';
  const go=async()=>{const v=document.getElementById('cd').value.replace(/[^0-9٠-٩]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const er=document.getElementById('er');
   if(v.length!==8){er.textContent='الكود لازم يكون ٨ أرقام';return}
-  try{const r=await rpc('att_open',{p_code:v});if(!r){er.textContent='الكود غير صحيح';return}K.code=v;K.tab='home';K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);kiosk()}catch(_){er.textContent='لا يوجد اتصال بالإنترنت'}};
+  try{const r=await rpc('att_open',{p_code:v});if(!r){er.textContent='الكود غير صحيح';return}K.code=v;K.tab='home';K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);await devBind();kiosk()}catch(_){er.textContent='لا يوجد اتصال بالإنترنت'}};
  document.getElementById('go').onclick=go;document.getElementById('cd').onkeydown=e=>{if(e.key==='Enter')go()}}
 function kioskSettings(){sheet('<h3>إعدادات الجهاز</h3><div class="sub">هذا التليفون مربوط بفرع '+esc(K.branch)+'</div><label>لفك الربط اكتب كود الفرع</label><input id="uc" inputmode="numeric" style="text-align:center;letter-spacing:3px;font-size:20px"><div class="err" id="ue"></div><button class="btn rd" id="ub">فك ربط التليفون</button><div style="height:8px"></div><button class="btn gh" id="ui">تثبيت التطبيق على التليفون</button><div style="text-align:center;margin-top:8px"><a class="lnk" href="#/m">دخول المدير</a></div>',(bg,close)=>{
- bg.querySelector('#ui').onclick=()=>{close();doInstall()};bg.querySelector('#ub').onclick=()=>{if(bg.querySelector('#uc').value.trim()===K.code){LS.del('att_code');LS.del('att_branch');K.code=null;close();kiosk()}else bg.querySelector('#ue').textContent='الكود غير صحيح'}})}
+ bg.querySelector('#ui').onclick=()=>{close();doInstall()};bg.querySelector('#ub').onclick=async()=>{if(bg.querySelector('#uc').value.trim()===K.code){const dv=LS.get('att_dev');if(dv&&dv.token){try{await rpc('att_dev_unbind',{p_code:K.code,p_token:dv.token})}catch(_){}}devClear();close();kiosk()}else bg.querySelector('#ue').textContent='الكود غير صحيح'}})}
 /* ======================= MANAGER ======================= */
 let M={tab:'home',branches:[],emps:[],rp:{from:null,to:null,branch:'',q:'t'},rows:[],punches:[],eb:''};
 const IC={sum:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',rep:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',emp:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.6M18 14.5c2 .7 3 2.6 3 5.5"/>',ros:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.6M18 14.5c2 .7 3 2.6 3 5.5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',br:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',cls:'<path d="M20 6L9 17l-5-5"/>'};
@@ -268,7 +283,7 @@ function setView(){const body=document.getElementById('body');const em=(AUTH&&AU
  if(bellAllowed()){const ns=document.createElement('div');ns.className='grp';ns.innerHTML=bellSwitch();body.insertBefore(ns,body.firstChild);bellBind(ns)}
  document.getElementById('s1').onclick=doInstall;
  body.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{localStorage.setItem('att_theme',JSON.stringify(b.dataset.th));applyTheme();setView()});
- document.getElementById('s3').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;LS.del('att_auth');manager()}}}
+ document.getElementById('s3').onclick=async()=>{if(await confirmBox('تسجيل الخروج من حساب المدير؟','خروج')){AUTH=null;LS.del('att_auth');M.tab='home';if(LS.get('att_code')){if(location.hash!=='#/')location.hash='#/';else route()}else manager()}}}
 
 /* ---- cameras: day close ---- */
 let CLS={br:null,day:null,data:null};
@@ -632,10 +647,13 @@ function transferEmp(e){if(!canEmp())return;sheet('<h3>نقل '+esc(e.name)+'</h
 async function brView(){if(RO())return;const body=document.getElementById('body');const link=location.origin+location.pathname;
  let codes={};try{const cr=await rpc('att_branch_codes',{});(cr||[]).forEach(c=>codes[c.id]=c.code)}catch(_){}
  const codeOf=b=>codes[b.id]||'••••••••';
- body.innerHTML='<div class="info"><h4>إزاي أربط تليفون الفرع؟</h4><ol class="steps"><li>اضغط "نسخ رابط الفرع" تحت وابعت الرابط لتليفون الفرع (واتساب مثلًا) أو افتحه عليه.</li><li>أول ما الرابط يتفتح، التليفون بيتربط بالفرع لوحده وتظهر أسماء الموظفين على طول من غير بحث ولا اختيار فرع.</li><li>خلاص، التليفون جاهز والموظفين يسجلوا.</li></ol><p class="hint">رابط الفرع وكود الفرع <b>سريين</b>، متبعتهمش للموظفين. لو الرابط مش متاح، افتح <span style="direction:ltr;display:inline-block;color:var(--bl);word-break:break-all">'+esc(link)+'</span> على تليفون الفرع واكتب كود الفرع (٨ أرقام) بإيدك. "تجديد" بيلغي الكود القديم ويطلع كود جديد (التليفون المربوط بالكود القديم هيحتاج ربط من جديد).</p></div><div class="grp">'+M.branches.map(b=>'<div class="bl"><div class="hd"><span class="nm">'+esc(b.name)+'</span><span class="pill">'+M.emps.filter(e=>e.branch_id===b.id&&e.active).length+' موظف</span></div><div class="cr"><span class="code">'+esc(codeOf(b))+'</span><span><button class="btn sm gh" data-c="'+b.id+'">نسخ الكود</button> <button class="btn sm gh" data-k="'+b.id+'">نسخ رابط الفرع</button> <button class="btn sm gh" data-r="'+b.id+'">تجديد</button></span></div></div>').join('')+'</div>';
+ let devs=[];try{const dv=await rpc('att_dev_list',{p_branch:null},true);if(dv&&dv.ok)devs=dv.devices||[]}catch(_){}
+ const devLine=b=>{const ds=devs.filter(d=>d.branch_id===b.id&&!d.revoked_at);return '<div class="hint" style="margin-top:8px;line-height:1.9">'+(ds.length?('التليفونات المربوطة ('+ds.length+'): '+ds.map(d=>'<span style="display:inline-block;margin:2px 6px 2px 0">'+esc(d.label||'تليفون')+' · '+tm(d.last_seen)+' <button class="btn sm gh" data-v="'+d.token+'" style="padding:2px 8px;font-size:12px">فك الربط</button></span>').join('')):'مفيش تليفون مربوط بالكود ده')+'</div>'};
+ body.innerHTML='<div class="info"><h4>إزاي أربط تليفون الفرع؟</h4><ol class="steps"><li>اضغط "نسخ رابط الفرع" تحت وابعت الرابط لتليفون الفرع (واتساب مثلًا) أو افتحه عليه.</li><li>أول ما الرابط يتفتح، التليفون بيتربط بالفرع لوحده وتظهر أسماء الموظفين على طول من غير بحث ولا اختيار فرع.</li><li>خلاص، التليفون جاهز والموظفين يسجلوا.</li></ol><p class="hint">رابط الفرع وكود الفرع <b>سريين</b>، متبعتهمش للموظفين. لو الرابط مش متاح، افتح <span style="direction:ltr;display:inline-block;color:var(--bl);word-break:break-all">'+esc(link)+'</span> على تليفون الفرع واكتب كود الفرع (٨ أرقام) بإيدك. "تجديد" بيلغي الكود القديم ويطلع كود جديد (التليفون المربوط بالكود القديم هيحتاج ربط من جديد).</p></div><div class="grp">'+M.branches.map(b=>'<div class="bl"><div class="hd"><span class="nm">'+esc(b.name)+'</span><span class="pill">'+M.emps.filter(e=>e.branch_id===b.id&&e.active).length+' موظف</span></div><div class="cr"><span class="code">'+esc(codeOf(b))+'</span><span><button class="btn sm gh" data-c="'+b.id+'">نسخ الكود</button> <button class="btn sm gh" data-k="'+b.id+'">نسخ رابط الفرع</button> <button class="btn sm gh" data-r="'+b.id+'">تجديد</button></span></div>'+devLine(b)+'</div>').join('')+'</div>';
  body.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const b=M.branches.find(y=>y.id==x.dataset.c);const cd=codeOf(b);if(cd[0]==='•'){toast('تعذر تحميل الأكواد، حدّث الصفحة');return}(navigator.clipboard?navigator.clipboard.writeText(cd):Promise.reject()).then(()=>toast('تم نسخ الكود')).catch(()=>toast(cd))});
  body.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const b=M.branches.find(y=>y.id==x.dataset.k);const cd=codeOf(b);if(cd[0]==='•'){toast('تعذر تحميل الأكواد، حدّث الصفحة');return}const u=link+'?c='+cd;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('تم نسخ رابط الفرع')).catch(()=>toast(u))});
  body.querySelectorAll('[data-r]').forEach(x=>x.onclick=async()=>{if(!await confirmBox('تجديد الكود؟ التليفون المربوط بالكود القديم هيحتاج ربط من جديد.','تجديد'))return;const c=String(Math.floor(10000000+Math.random()*89999999));try{await api('/rest/v1/att_branches?id=eq.'+x.dataset.r,{method:'PATCH',auth:true,body:{code:c}});await loadBase();brView()}catch(_){toast('تعذر التجديد')}});
+ body.querySelectorAll('[data-v]').forEach(x=>x.onclick=async()=>{if(!await confirmBox('فك ربط التليفون ده؟ هيحتاج يكتب كود الفرع من جديد.','فك الربط'))return;try{const r=await rpc('att_dev_revoke',{p_token:x.dataset.v},true);if(!r||!r.ok){toast('تعذر فك الربط');return}toast('تم فك ربط التليفون');brView()}catch(_){toast('تعذر فك الربط')}});
 }
 
 

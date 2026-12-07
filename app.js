@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=131;
+const APPV=132;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -282,7 +282,7 @@ function mLogin(msg,bad){
 async function loadBase(){const [b,e,lv]=await Promise.all([api('/rest/v1/att_branches?select=id,name,sort&order=sort',{auth:true}),api('/rest/v1/att_employees?select=*&order=name',{auth:true}),api('/rest/v1/att_leaves?select=employee_id,day,kind&limit=20000',{auth:true}).catch(()=>[])]);M.lv=new Map((lv||[]).map(x=>[x.day+'|'+x.employee_id,x.kind||'leave']));M.branches=b;M.all=e;M.emps=e.filter(x=>x.att!==false);if(!M.eb&&b.length)M.eb=String(b[0].id);await signPhotos(e.map(x=>x.photo))}
 const bName=id=>(M.branches.find(b=>b.id===id)||{}).name||'';
 function mShell(){
- bellStart();const SETT=['set','الإعدادات'];const T=ROLE==='area'?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],SETT]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التعديلات'],SETT]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],SETT]):[['home','الرئيسية'],['sum','الملخص'],['ros','الموظفون'],SETT]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area')&&(M.tab==='br'||M.tab==='usr'))M.tab='home';if(ROLE==='area'&&!['home','sum','emp','set'].includes(M.tab))M.tab='home';if(M.tab==='usr'&&ROLE!=='owner')M.tab='set';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
+ bellStart();const SETT=['set','الإعدادات'];const T=(ROLE==='area'||ROLE==='branch')?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],SETT]:(RO()?(CAM()?[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],['cls','التعديلات'],SETT]:[['home','الرئيسية'],['sum','الملخص'],['emp','الموظفين'],SETT]):[['home','الرئيسية'],['sum','الملخص'],['ros','الموظفون'],SETT]);if(M.tab==='rep')M.tab='home';if((RO()||ROLE==='area'||ROLE==='branch')&&(M.tab==='br'||M.tab==='usr'))M.tab='home';if((ROLE==='area'||ROLE==='branch')&&!['home','sum','emp','set'].includes(M.tab))M.tab='home';if(M.tab==='usr'&&ROLE!=='owner')M.tab='set';const hl=(!RO()&&['emp','br','usr'].includes(M.tab))?'set':M.tab;
  $app.innerHTML='<div class="top">'+(M.tab&&M.tab!=='home'?'<button id="bk" class="bk" aria-label="رجوع">›</button>':'')+'<div class="brand"><span class="lg">'+LOGO+'</span><div><div class="co">'+CO+'</div><h1 id="ttl"></h1></div><button id="thm" class="thm" aria-label="الوضع الليلي">☾</button></div></div><div class="wrap" id="body"></div><div class="tabs noprint"><div>'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(hl===t[0]?'on':'')+'">'+svg(IC[t[0]])+t[1]+'</button>').join('')+'</div></div>';
  bellMount();
  {const b0=document.getElementById('body');if(b0)b0.className=(M.tab==='set')?'widegrid':''}
@@ -395,7 +395,7 @@ async function kioskMsg(){if(!K.code)return;
   const b=document.getElementById('kmx');if(b)b.onclick=()=>{LS.set(key,m.id);d.remove()}
  }catch(_){}}
 /* ---- home ---- */
-const GREET={owner:'مرحبا دكتور علي ذكاء',cameras:'مرحبا إدارة الكاميرات',branches:'مرحبا مدير الفروع',area:'مرحبا مدير المناطق',accounts:'مرحبا المحاسب'};
+const GREET={owner:'مرحبا دكتور علي ذكاء',cameras:'مرحبا إدارة الكاميرات',branches:'مرحبا مدير الفروع',area:'مرحبا مدير المناطق',branch:'مرحبا مدير الفرع',accounts:'مرحبا المحاسب'};
 const MNAME={'daiemdaawa+branches@gmail.com':'أستاذ محمد كمال','daiemdaawa+area@gmail.com':'أستاذ تامر','daiemdaawa+omar@gmail.com':'أستاذ عمر','daiemdaawa+khaled@gmail.com':'أستاذ خالد'};
 const mname=e=>MNAME[String(e||'').toLowerCase()]||'';
 const greetHTML=()=>{const nm=mname(AUTH&&AUTH.email);const g=nm?('مرحبا '+nm):GREET[ROLE];if(!g)return '';const r=ROLE==='owner'?'<span class="grole own">رئيس مجلس الإدارة</span>':(nm?'<span class="grole">'+esc(RN[ROLE]||'')+'</span>':'');return '<div class="greet">'+r+'<div class="greet-t">'+esc(g)+'</div></div>'};
@@ -412,7 +412,7 @@ async function homeView(){
  const lvN=act.filter(e=>lvS.has(e.id)).length,pendN=act.filter(e=>!did(e)&&!lvS.has(e.id)).length;
  body.innerHTML=greetHTML()+'<div class="hint" style="margin-top:0">'+fDW.format(new Date())+'</div>'+ST([[now,'حاضرون الآن','g'],[lateN,'متأخرون','o'],[pendN,'لم يسجل بعد','b'],[lvN,'في إجازة','b']])+'<div class="sectl">الفروع</div><div class="bgrid">'+M.branches.map(b=>{const be=act.filter(e=>e.branch_id===b.id);const n=be.filter(nowIn).length,d=be.filter(did).length;return '<button class="bcard" data-b="'+b.id+'"><span class="bn">'+esc(b.name)+'</span><span class="bs">قوة الفرع '+be.length+'</span><span class="bp"><span class="pill in">الآن '+n+'</span><span class="pill">اليوم '+d+'</span></span></button>'}).join('')+'</div>';
  body.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=x.dataset.b;smQ('t');M.sm.branch=b;M.sm.emp='';M.tab='sum';mShell()});reqBanner(body);if(ROLE==='area')areaDevices(body);
- if(ROLE==='branch'||(ROLE==='area'&&MGR&&MGR.branch_ids&&MGR.branch_ids.length===1)){(async()=>{try{const _b=await rpc('att_my_branch',{},true);if(!_b||!_b.code)return;const _btn=document.createElement('button');_btn.className='btn';_btn.style.marginBottom='14px';_btn.textContent='فتح شاشة تسجيل الحضور · '+_b.name;_btn.onclick=()=>{K.code=String(_b.code);K.branch=_b.name;kiosk()};const _g=body.querySelector('.greet');if(_g&&_g.parentNode===body)body.insertBefore(_btn,_g.nextSibling);else body.insertBefore(_btn,body.firstChild)}catch(_){}})()}
+ if(ROLE==='branch'||(ROLE==='area'&&MGR&&MGR.branch_ids&&MGR.branch_ids.length===1)){(async()=>{try{const _b=await rpc('att_my_branch',{},true);if(_b&&_b.name){const _g0=body.querySelector('.greet-t');if(_g0)_g0.textContent='مرحبا مدير فرع '+_b.name;const _r0=body.querySelector('.grole');if(_r0)_r0.textContent='مدير فرع'}if(!_b||!_b.code)return;const _btn=document.createElement('button');_btn.className='btn';_btn.style.marginBottom='14px';_btn.textContent='فتح شاشة تسجيل الحضور · '+_b.name;_btn.onclick=()=>{K.code=String(_b.code);K.branch=_b.name;kiosk()};const _g=body.querySelector('.greet');if(_g&&_g.parentNode===body)body.insertBefore(_btn,_g.nextSibling);else body.insertBefore(_btn,body.firstChild)}catch(_){}})()}
  killSplash()}
 async function areaDevices(body){return;let ds=[];try{const r=await rpc('att_dev_list',{p_branch:null},true);if(r&&r.ok)ds=(r.devices||[]).filter(d=>!d.revoked_at)}catch(_){return}
  if(!ds.length||!body)return;
@@ -428,7 +428,7 @@ function dpOpen(title,cur,cb){let p=String(cur||today()).split('-'),y=+p[0],m=+p
   bg.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{m+=+b.dataset.n;if(m<1){m=12;y--}else if(m>12){m=1;y++}draw()});
   bg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=b.dataset.d;bg.close();cb(d)})};draw()}
 async function reqBanner(body){let q=[];try{q=await api('/rest/v1/att_leave_requests?select=id,employee_id,day,status,br_ok,ar_ok,created_at&order=created_at.desc&limit=40',{auth:true})||[]}catch(_){return}
- if(ROLE==='area'&&MGR&&MGR.branch_ids)q=q.filter(x=>{const e=M.all.find(z=>z.id===x.employee_id);return e&&MGR.branch_ids.includes(e.branch_id)});
+ if((ROLE==='area'||ROLE==='branch')&&MGR&&MGR.branch_ids)q=q.filter(x=>{const e=M.all.find(z=>z.id===x.employee_id);return e&&MGR.branch_ids.includes(e.branch_id)});
  const pend=q.filter(x=>x.status==='pending');
  const d=document.createElement('button');
  if(pend.length){d.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-radius:18px;padding:16px 18px;margin-bottom:14px;background:var(--orsoft);color:var(--or);font:inherit;font-size:17px;font-weight:700;cursor:pointer';
@@ -584,7 +584,7 @@ async function pruneOld(force){
  return 'deleted '+n}
 
 /* ---- users & permissions (owner) ---- */
-const RN={owner:'مالك',branches:'مدير فروع',area:'مدير منطقة',accounts:'حسابات',cameras:'إدارة الكاميرات'};
+const RN={owner:'مالك',branches:'مدير فروع',area:'مدير منطقة',branch:'مدير فرع',accounts:'حسابات',cameras:'إدارة الكاميرات'};
 async function usrView(){
  if(RO()||ROLE!=='owner')return;const body=document.getElementById('body');
  const wrap=document.createElement('div');wrap.innerHTML='<div class="row"><button class="btn sm" id="ua">+ إضافة مستخدم</button></div><div id="ul"><div class="empty">جاري التحميل…</div></div>';

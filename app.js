@@ -18,7 +18,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=165;
+const APPV=166;
 function fdS(d){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat(LOC(),{timeZone:'UTC',month:'short'});

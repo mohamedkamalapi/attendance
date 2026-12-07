@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=125;
+const APPV=126;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -236,7 +236,7 @@ function mySheet(e){
   bg.querySelector('#cl').onclick=bg.close;bg.querySelector('#lq').onclick=()=>{bg.close();leaveReq(e.id)};
   const sh=n=>{const dt=new Date(Date.UTC(y,m-1+n,1));ym=dt.toISOString().slice(0,7);draw()};bg.querySelector('#pv').onclick=()=>sh(-1);bg.querySelector('#nx').onclick=()=>sh(1)};
  draw()}
-async function linkFromUrl(){const m=location.search.match(/[?&]c=([0-9٠-٩]{8})/);if(!m)return;const v=m[1].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}if(v===K.code)return;try{const r=await rpc('att_open',{p_code:v});if(!r)return;LS.del('att_oc');K.code=v;K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);await devBind()}catch(_){}}
+async function linkFromUrl(){return;const v=m[1].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));try{history.replaceState(null,'',location.pathname+location.hash)}catch(_){}if(v===K.code)return;try{const r=await rpc('att_open',{p_code:v});if(!r)return;LS.del('att_oc');K.code=v;K.branch=r.branch.name;LS.set('att_code',v);LS.set('att_branch',K.branch);await devBind()}catch(_){}}
 function linkScreen(msg,ok){
  $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>'+NAME+'</p></div><div class="info"><h4>ربط تليفون الفرع</h4><p class="hint" style="margin:4px 0 10px">اكتب كود الفرع (٨ أرقام). المدير هيعطيك الكود، وبتكتبه مرة واحدة بس على التليفون ده، وبعدها التليفون يفتح على أسماء موظفين فرعك على طول.</p></div>'+(msg?'<div class="hint" style="color:'+(ok?'#0E7A52':'#C6302A')+';font-weight:600;margin-bottom:10px">'+esc(msg)+'</div>':'')+'<label>كود الفرع</label><input id="cd" inputmode="numeric" autocomplete="off" placeholder="٨ أرقام" style="text-align:center;font-size:24px;letter-spacing:4px"><div class="err" id="er"></div><div style="height:6px"></div><button class="btn" id="go">ربط التليفون بالفرع</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/m">دخول المدير</a></div></div>';
  const go=async()=>{const v=document.getElementById('cd').value.replace(/[^0-9٠-٩]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const er=document.getElementById('er');
@@ -274,7 +274,7 @@ async function manager(){
  await loadBase();mShell();pruneOld()}
 function mLogin(msg,bad){
  if(bad){AUTH=null;LS.del('att_auth')}
- $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button><div style="text-align:center;margin-top:14px"><a class="lnk" href="#/">رجوع لشاشة الفرع</a></div></div>';
+ $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button></div>';
  const go=async()=>{const er=document.getElementById('er');er.textContent='';const b=document.getElementById('go');b.disabled=true;
   try{const j=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value}});saveAuth(j);manager()}
   catch(e){er.textContent=e.status===400?'البريد أو كلمة المرور غير صحيحة':'تعذر الدخول، تأكد من الاتصال';b.disabled=false}};
@@ -856,7 +856,7 @@ function splash(){let d=document.getElementById('ps');
  if(!d){d=document.createElement('div');d.className='splash';d.id='ps';d.innerHTML='<div class="sp-card"><img src="logo.jpg" alt=""></div><div class="sp-name">'+CO+'</div><div class="sp-sub">'+NAME+'</div><div class="sp-bar"><i></i></div>';document.body.appendChild(d)}
  setTimeout(killSplash,400)}
 function killSplash(){const d=document.getElementById('ps');if(!d||d.classList.contains('out'))return;try{document.documentElement.style.background=''}catch(_){}d.classList.add('out');setTimeout(()=>{if(d.parentNode)d.remove()},520)}
-function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}if(location.hash.indexOf('#/m')===0)manager();else kiosk()}
+function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}manager()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(_){}}).catch(()=>{});
 try{if(AUTH){LS.del('att_code');LS.del('att_branch');LS.del('att_phb');K.code=null;K.branch=null}}catch(_){}

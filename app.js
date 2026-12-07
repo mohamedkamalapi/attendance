@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=133;
+const APPV=134;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -876,7 +876,7 @@ applyTheme();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('ch
 (function(){if(!('fetch' in window))return;
  const verOf=t=>{let v=0;const a=(t||'').match(/att-shell-v1-(\d+)/);const b=(t||'').match(/app\.js\?v=(\d+)/);if(a)v=Math.max(v,+a[1]);if(b)v=Math.max(v,+b[1]);return v};
  const chkUpd=()=>Promise.all([fetch('./sw.js?c='+Date.now(),{cache:'no-store'}).then(r=>r.text()).catch(()=>''),fetch('./index.html?c='+Date.now(),{cache:'no-store'}).then(r=>r.text()).catch(()=>'')]).then(async arr=>{const v=Math.max(verOf(arr[0]),verOf(arr[1]));
-  if(v>APPV){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(g=>g.unregister()))}catch(_){}
+  if(v>APPV){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(_){}
    if(!sessionStorage.getItem('att_upd')){sessionStorage.setItem('att_upd','1');location.replace(location.pathname+'?u='+Date.now()+location.hash)}}}).catch(()=>{});
  chkUpd();setInterval(chkUpd,30*60*1000);
  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('att_cc')){sessionStorage.setItem('att_cc','1');location.reload()}})})();

@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=113;
+const APPV=114;
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
 function parseDayInput(v){v=String(v||'').trim();if(!v)return null;let y,mo,d,m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}if(mo<1||mo>12||d<1||d>31||y<2020||y>2100)return null;const x=new Date(Date.UTC(y,mo-1,d));if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function dateErr(el,df,dt){const fv=df.value.trim(),tv=dt.value.trim();if(!fv||!tv){el.textContent='اكتب التاريخين بالصيغة يوم/شهر/سنة، مثال 1/11/2026';return null}const f=parseDayInput(fv),t=parseDayInput(tv);if(!f||!t){el.textContent='التاريخ مش مفهوم. اكتبه يوم/شهر/سنة مثل 1/11/2026 أو 2026-11-01';return null}el.textContent='';return[f,t]}
@@ -125,6 +125,7 @@ async function submitPunch(o){
  return{ok:true,pending:true,kind:o.kind,name:o.name,at:it.at}}
 if(!window.__attSync){window.__attSync=1;window.addEventListener('online',()=>{updPend();flushOut()});window.addEventListener('offline',updPend);document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushOut()});setInterval(()=>{if(PEND.length)flushOut()},20000);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
 async function kiosk(){
+ if(AUTH){return manager()}
  if(clockT){clearInterval(clockT);clockT=null}
  if(!K.code){return linkScreen()}
  const pc=LS.get('att_phb');if(pc&&pc.code===K.code)K.phb=pc.m;
@@ -840,9 +841,10 @@ function splash(){let d=document.getElementById('ps');
  if(!d){d=document.createElement('div');d.className='splash';d.id='ps';d.innerHTML='<div class="sp-card"><img src="logo.jpg" alt=""></div><div class="sp-name">'+CO+'</div><div class="sp-sub">'+NAME+'</div><div class="sp-bar"><i></i></div>';document.body.appendChild(d)}
  setTimeout(killSplash,2600)}
 function killSplash(){const d=document.getElementById('ps');if(!d||d.classList.contains('out'))return;try{document.documentElement.style.background=''}catch(_){}d.classList.add('out');setTimeout(()=>{if(d.parentNode)d.remove()},520)}
-function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(location.hash.indexOf('#/m')===0)manager();else kiosk()}
+function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}if(location.hash.indexOf('#/m')===0)manager();else kiosk()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{if(AUTH){LS.del('att_code');LS.del('att_branch');LS.del('att_phb');K.code=null;K.branch=null}}catch(_){}
 splash();setTimeout(killSplash,4000);const t0=Date.now();linkFromUrl().then(route,route).then(()=>setTimeout(killSplash,Math.max(0,1500-(Date.now()-t0))),()=>setTimeout(killSplash,1500));loadPend();
 })();
 

@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=127;
+const APPV=128;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -271,7 +271,7 @@ async function manager(){
  try{await ensureTok();MGR=await rpc('att_my_mgr',{},true);ROLE=MGR&&MGR.role;if(typeof ROLE!=='string')ROLE=null;const ok=!!ROLE;if(!ok){return mLogin('هذا الحساب غير مصرح له بدخول المدير',true)}}
  catch(e){if(e.status===401||e.status===400){AUTH=null;LS.del('att_auth');return mLogin()}$app.innerHTML='<div class="wrap"><div class="empty">لا يوجد اتصال بالإنترنت<br><br><button class="btn sm" onclick="location.reload()">إعادة المحاولة</button></div></div>';return}
  if(!M.rp.from){M.rp.from=M.rp.to=today()}
- await loadBase();if(MGR&&MGR.branch_ids&&MGR.branch_ids.length===1&&ROLE!=='owner'&&ROLE!=='branches'){const bb=M.branches.find(x=>x.id===MGR.branch_ids[0]);if(bb&&bb.code){K.code=String(bb.code);K.branch=bb.name;try{LS.set('att_code',K.code);LS.set('att_branch',K.branch)}catch(_){};return kiosk()}}mShell();pruneOld()}
+ await loadBase();if(MGR&&MGR.branch_ids&&MGR.branch_ids.length===1&&ROLE!=='owner'&&ROLE!=='branches'){const bb=M.branches.find(x=>x.id===MGR.branch_ids[0]);if(bb&&bb.code){K.code=String(bb.code);K.branch=bb.name;try{LS.set('att_code',K.code);LS.set('att_branch',K.branch)}catch(_){};try{return await kiosk()}catch(e){mShell()}}}mShell();pruneOld()}
 function mLogin(msg,bad){
  if(bad){AUTH=null;LS.del('att_auth')}
  $app.innerHTML='<div class="wrap"><div class="hero"><div class="logo"><img src="logo.jpg" alt=""></div><h2>'+CO+'</h2><p>دخول المدير</p></div><label>البريد الإلكتروني</label><input id="em" type="email" autocomplete="username" style="direction:ltr;text-align:left"><label>كلمة المرور</label><input id="pw" type="password" autocomplete="current-password" style="direction:ltr;text-align:left"><div class="err" id="er">'+esc(msg||'')+'</div><div style="height:6px"></div><button class="btn" id="go">دخول</button></div>';
@@ -856,11 +856,11 @@ function splash(){let d=document.getElementById('ps');
  if(!d){d=document.createElement('div');d.className='splash';d.id='ps';d.innerHTML='<div class="sp-card"><img src="logo.jpg" alt=""></div><div class="sp-name">'+CO+'</div><div class="sp-sub">'+NAME+'</div><div class="sp-bar"><i></i></div>';document.body.appendChild(d)}
  setTimeout(killSplash,400)}
 function killSplash(){const d=document.getElementById('ps');if(!d||d.classList.contains('out'))return;try{document.documentElement.style.background=''}catch(_){}d.classList.add('out');setTimeout(()=>{if(d.parentNode)d.remove()},520)}
-function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}if(LS.get('att_code'))return kiosk();return mLogin()}
+function route(){document.querySelectorAll('.sheet-bg,.done').forEach(x=>x.remove());unlockScroll(true);if(AUTH){if(location.hash.indexOf('#/m')!==0){try{history.replaceState(null,'',location.pathname+'#/m')}catch(_){}}return manager()}return mLogin()}
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(_){}}).catch(()=>{});
 try{if(AUTH){LS.del('att_code');LS.del('att_branch');LS.del('att_phb');K.code=null;K.branch=null}}catch(_){}
-try{M.tab='home'}catch(_){}
+try{M.tab='home'}catch(_){}try{LS.del('att_code');LS.del('att_branch');LS.del('att_phb');LS.del('att_dev')}catch(_){}
 splash();const t0=Date.now();linkFromUrl().then(route,route).then(()=>setTimeout(killSplash,700),()=>setTimeout(killSplash,700));loadPend();setTimeout(killSplash,3500);
 })();
 

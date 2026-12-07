@@ -15,7 +15,7 @@ function tm(iso){if(!iso)return'';return fT.format(new Date(iso)).replace('AM','
 function dayOf(iso){return fD.format(new Date(iso))}
 function today(){return fD.format(new Date())}
 function addDays(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-const APPV=137;
+const APPV=138;
 function fdS(d){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}catch(_){return d}}
 function hmW(h){const t=Math.round((+h||0)*60),H=Math.floor(t/60),M=t%60;return H+' ساعة'+(M?' و'+M+' دقيقة':'')}
 const dayWk=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'short'}),dayMo=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'short'});
@@ -819,8 +819,9 @@ async function camOverlay(title){const d=document.createElement('div');d.classNa
 async function leaveReq(id){const e=K.emps.find(x=>x.id===id);if(!e)return;
  const stt={pending:['بانتظار الموافقة','#3E5C8A'],approved:['تمت الموافقة','#0E7A52'],rejected:['تم الرفض','#C6302A']};
  const fd=d=>new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
- const bg=sheet('<h3>طلب إجازة</h3><div class="sub">'+esc(e.name)+'</div><label>يوم الإجازة</label><input type="date" id="ld" min="'+today()+'" max="'+addDays(today(),60)+'" value="'+addDays(today(),1)+'"><div class="err" id="er"></div><button class="btn" id="ls" style="background:#0E7A52">إرسال الطلب</button><div id="lh"></div><button class="btn gh" id="lc" style="margin-top:8px">إغلاق</button>');
+ const bg=sheet('<h3>طلب إجازة</h3><div class="sub">'+esc(e.name)+'</div><label>يوم الإجازة</label><button type="button" class="pkb" id="ldb">'+fd(addDays(today(),1))+'</button><input type="hidden" id="ld" value="'+addDays(today(),1)+'"><div class="err" id="er"></div><button class="btn" id="ls" style="background:#0E7A52">إرسال الطلب</button><div id="lh"></div><button class="btn gh" id="lc" style="margin-top:8px">إغلاق</button>');
  bg.querySelector('#lc').onclick=bg.close;
+ bg.querySelector('#ldb').onclick=function(){dpOpen('يوم الإجازة',bg.querySelector('#ld').value,function(d){bg.querySelector('#ld').value=d;bg.querySelector('#ldb').textContent=fd(d)})};
  const hist=async()=>{let r=[];try{r=await rpc('att_my_requests',{p_code:K.code,p_employee:id})||[]}catch(_){}bg.querySelector('#lh').innerHTML=r.length?'<div class="sectl">طلباتك</div><div class="grp">'+r.map(x=>'<div class="gr" style="cursor:default;min-height:48px;font-size:14px"><span>'+fd(x.day)+'</span><span style="flex:1"></span><span class="pill" style="color:'+stt[x.status][1]+'">'+stt[x.status][0]+'</span></div>').join('')+'</div>':''};
  hist();
  bg.querySelector('#ls').onclick=async()=>{const d=bg.querySelector('#ld').value,er=bg.querySelector('#er');er.textContent='';if(!d)return;const b=bg.querySelector('#ls');b.disabled=true;
